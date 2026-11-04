@@ -1,22 +1,27 @@
 Welcome to the Concord Voice Self-Hosted wiki!
 
 Self-Hosted is the Concord Voice server. Install it on a machine that you control, and your community talks on your hardware.
-It is the same server code that runs our hosted service.
+It is the same server code that runs our hosted service. We do not keep a better version behind a paywall.
 
-## Start here
+## Release status
 
-1. Read the [README](https://github.com/Concord-Voice/Self-Hosted#readme) for what the server includes.
-2. Run `infrastructure/deploy/install-selfhost.sh` on a fresh host.
-3. Use the `concord-selfhost` wrapper to start, stop, and check the stack.
+There is no verified self-host release yet. When one ships, it will appear on the [Releases page](https://github.com/Concord-Voice/Concord-Voice/releases) with its own operator guide.
+Until then, the installer in this repository is for testing from source. Do not put a community you care about on it yet.
 
-The installer supports fresh installations only. It asks where to keep uploaded files: on the bundled storage, or in your own S3-compatible bucket.
+## Guides
+
+* **[How it works](https://github.com/Concord-Voice/Self-Hosted/wiki/How-It-Works)** - The parts of the server and what each one can and cannot see.
+* **[Planning your server](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server)** - Host, network, DNS, and firewall needs.
+* **[Storage](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage)** - Bundled storage, or your own S3-compatible bucket.
+* **[TLS certificates](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates)** - Let's Encrypt, a certificate you already have, or self-signed for a home lab.
+* **[Running the server](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server)** - The `concord-selfhost` command: start, stop, status, logs, and health.
+* **[Security basics](https://github.com/Concord-Voice/Self-Hosted/wiki/Security-Basics)** - What to lock down before you invite anyone.
 
 ## What is next?
 
 This wiki still needs:
 
-* Self-hosting requirements and a deployment checklist.
-* Bring your own S3 (BYOS3) storage guidance.
-* Advanced self-hosting, hardening, and user-safety guidance.
+* Upgrade and backup procedures. These ship with the first verified release guide.
+* Advanced hardening and user-safety guidance.
 
 Looking for help with the app itself? See the [Desktop wiki](https://github.com/Concord-Voice/Desktop/wiki).
