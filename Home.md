@@ -5,8 +5,8 @@ It is the same server code that runs our hosted service. We do not keep a better
 
 ## Release status
 
-There is no verified self-host release yet. When one ships, it will appear on the [Releases page](https://github.com/Concord-Voice/Concord-Voice/releases) with its own operator guide.
-Until then, the installer in this repository is for testing from source. Do not put a community you care about on it yet.
+[v0.3.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.3.0) is published on the [Releases page](https://github.com/Concord-Voice/Self-Hosted/releases) with its bundle, manifest and `SHA256SUMS`, for reading the source and checking the files. Installing it is not supported yet: fresh-host acceptance ([#74](https://github.com/Concord-Voice/Self-Hosted/issues/74)) has not passed.
+Until it does, the installer is for testing only. Do not put a community you care about on it yet.
 
 ## Guides
 
