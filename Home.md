@@ -2,13 +2,14 @@ Welcome to the Concord Voice Self-Hosted wiki! You run the server, choose where 
 
 ## Release status
 
-The [published v0.3.0 release](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.3.0) includes the bundle, manifest and checksums.
+As of November 30 at 1:10 p.m. Eastern, [v0.3.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.3.0) was the latest public release. Its assets include the bundle, manifest and checksums.
 
 | Build and check on November 30, 2026 | Result |
 | --- | --- |
 | Official v0.4.0 draft at `6a7dd8f`, local Ubuntu rehearsal | Environment and local certificate checks passed. nginx validation and coturn startup checks failed. The release review retained the publication hold. [Release review](https://github.com/Concord-Voice/Self-Hosted/pull/468) |
 | Same official archive, protected-main acceptance on Ubuntu | The November 30 run passed the host and tool checks. Its rendered port check failed. The evidence covers the guest only. [Acceptance attempt](https://github.com/Concord-Voice/Self-Hosted/actions/runs/46471959338/attempts/1) · [Official release build](https://github.com/Concord-Voice/Self-Hosted/actions/runs/46313946757/attempts/1) |
 | Corrected local archive from `dc1ec2cb22` | The stack started on a fresh Ubuntu 24.04 ARM64 guest. Health, HTTPS, media signaling and TURN TLS checks passed. The guest had the expected media ports. [Startup fix and rehearsal](https://github.com/Concord-Voice/Self-Hosted/pull/471) |
+| v0.4.1-beta.1 candidate at `5a13ba1` | The official build passed. At 1:10 p.m. Eastern, fresh-host acceptance was running and the beta was still a draft. [Beta build](https://github.com/Concord-Voice/Self-Hosted/actions/runs/46478904623) · [Fresh-host acceptance](https://github.com/Concord-Voice/Self-Hosted/actions/runs/46479359118) |
 
 Use the following guides for source rehearsals or an existing installation. Check the [acceptance record](https://github.com/Concord-Voice/Self-Hosted/issues/74) for official bundle verification and public-host results. Find published assets on the [Releases page](https://github.com/Concord-Voice/Self-Hosted/releases).
 
