@@ -1,4 +1,4 @@
-Every Concord Voice server needs a certificate. The installer asks which mode you want, and `infrastructure/deploy/provision-cert.sh` does the work.
+These examples use the certificate helper in the current source tree. Every Concord Voice server needs a certificate. The installer asks which mode you want, and `infrastructure/deploy/provision-cert.sh` does the work.
 
 | Mode | Use when | Renewal |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ sudo infrastructure/deploy/provision-cert.sh letsencrypt \
   --domain example.com --email ops@example.com
 ```
 
-Before you run it, point DNS for `example.com`, `api.`, `media.`, and `turn.` at the host, and open TCP 80 and 443.
+Point DNS for the base domain and its `api`, `media` and `turn` names at the host. Open TCP 80 and 443. Substitute your own domain and contact address.
 
 ## Import
 
@@ -31,6 +31,6 @@ sudo infrastructure/deploy/provision-cert.sh local --host homelab.lan --ip 10.0.
 ```
 
 A self-signed certificate gives no protection against someone in the middle of an untrusted network. Use it only on a network you trust.
-Each user must add the certificate to their operating system's trust store, because the desktop app has no way to trust it for them.
+Desktop uses Chromium certificate validation. It has no per-server trust prompt or custom CA importer. Check client trust separately from the local coturn TLS check.
 
 The full reference is [docs/runbooks/self-hosted-tls.md](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/self-hosted-tls.md).

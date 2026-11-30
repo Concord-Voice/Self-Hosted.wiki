@@ -6,3 +6,5 @@
 * [TLS certificates](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates)
 * [Running the server](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server)
 * [Security basics](https://github.com/Concord-Voice/Self-Hosted/wiki/Security-Basics)
+* [Configuration and secrets](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets)
+* [Backups and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery)

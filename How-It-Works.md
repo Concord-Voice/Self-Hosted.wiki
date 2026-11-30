@@ -1,26 +1,32 @@
-A Concord Voice server is a small set of services that run together in Docker. Here is what each one does.
+A text message and a voice call take different paths through your host. That matters when chat works but nobody can hear you.
 
-## The parts
+## Send a message
 
-* **Control plane** (Go) - Accounts, servers, channels, roles, and permissions. It runs the real-time hub that delivers messages and presence.
-* **Media plane** (Node.js and mediasoup) - Routes voice, video, and screen shares between people in a call.
-* **TURN relay** (coturn) - Helps calls connect when a user sits behind a strict firewall or NAT.
-* **PostgreSQL** - The database.
-* **Redis** - Sessions, presence, and caches.
-* **NATS** - Messages between the control plane and the media plane.
-* **Object storage** - Uploaded files and images. Bundled, or your own S3 bucket. See [Storage](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage).
-* **nginx** - Runs on the host in front of everything and terminates TLS.
-* **Admin portal** - A web interface for the person who runs the server.
+1. The sender's device encrypts the message for the conversation.
+2. Host nginx forwards the API request to the Go control plane over a loopback connection.
+3. The control plane checks identity, membership and permission to send. PostgreSQL stores the ciphertext and routing metadata.
+4. The WebSocket hub notifies eligible connected clients. Each recipient's device uses its own keys to read the message.
 
-## What the server can and cannot see
+The hub keeps live connections and channel subscriptions in memory. One control-plane process handles the self-hosted stack. Redis supports short-lived state such as presence and authorization checks. Restarting that process interrupts live connections. Persisted messages remain in PostgreSQL. [Control-plane implementation](https://github.com/Concord-Voice/Self-Hosted/tree/main/services/control-plane/internal)
 
-Encryption happens on each user's device, not on your server.
+## Add an attachment
 
-* **Cannot read:** message content, encrypted attachments, and voice and video. The media plane forwards encrypted frames without the keys to open them.
-* **Can read:** account details such as usernames and email addresses, server and channel structure, and profile images such as avatars and banners.
+The sender encrypts a private attachment before upload. The control plane handles authorization and object storage. Other participants fetch the encrypted object and decrypt it on their devices. Avatars and banners follow a separate path. The server can read those images, along with account details, channel membership and message metadata.
 
-That means a stolen database leaks who talked where, but not what they said. Protect the host anyway.
+The same client action can use bundled MinIO or your external bucket. That choice changes who needs to back up the objects. [Storage](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage)
 
-## Where to read more
+## Join a voice channel
 
-The full design is in [docs/architecture.md](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/architecture.md). It is long. Bring coffee.
+The control plane checks channel access. The client then uses Socket.IO to negotiate a WebRTC transport with the media plane. Its mediasoup workers forward encrypted audio, video and screen-share frames to other call participants. Recipients decrypt them on their devices.
+
+Clients try the advertised media address. If the network blocks a direct path, the client can use short-lived credentials for the coturn relay. NATS carries service events and JetStream carries durable voice commands. Call audio travels over WebRTC.
+
+If two people can chat but a call fails, start with the announced IPv4 address and media ports. Test a relayed call from a separate network. A working API proves little about the path your audio took. [Planning your server](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server)
+
+## What your users see
+
+Clients read `GET /api/v1/server/capabilities` to discover the deployment type, authentication choices and available features. Self-hosted users receive the service's self-hosted entitlement set. That does not configure optional integrations for you. Password sign-in is available. Self-hosted policy disables Google and Apple sign-in. Activity History requires operator configuration and user consent. [Capability contract](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/api/server-capabilities.md)
+
+Server owners manage their communities through the client. An instance administrator can enable a separate Admin Console. Host operations through the optional Host Agent require separate enrollment and authorization. Keep the console and agent setup with the people responsible for the host. [Host Agent guide](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-host-agent.md)
+
+For service boundaries and source paths, see the [Self-Hosted architecture](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/architecture.md).

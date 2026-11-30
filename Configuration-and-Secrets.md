@@ -1,0 +1,111 @@
+You supply the domain, mail service and any external storage account. The fresh installer generates the passwords that belong to this stack. You do not need a GitHub token to run chat or voice.
+
+This reference follows current `main`. The v0.3.0 installer takes `CFG_TRUSTED_CIDRS`. Current source derives the gateway during startup. Use the [tagged installer](https://github.com/Concord-Voice/Self-Hosted/blob/v0.3.0/infrastructure/deploy/install-selfhost.sh) for that bundle. See [release status](https://github.com/Concord-Voice/Self-Hosted/wiki/Home#release-status) before planning an installation.
+
+## Where the values go
+
+| Item | Owner | How it works |
+| --- | --- | --- |
+| Wizard or private answers file | You | Supply one literal `CFG_NAME=value` per line for unattended setup. Use the exact answer names below. |
+| Root `.env` | Fresh installer | The writer validates the answers, quotes their values for Compose and creates the file with mode `0600`. It refuses to replace an existing file. |
+| Container environment | Compose and the wrapper | Compose maps each setting to the service that needs it. Some names change at this step. |
+| nginx configuration and TLS files | Installer and host administrator | The installer renders the site. The certificate helper installs the certificate and private key separately. |
+
+For a source rehearsal, run the read-only host checks first. This command needs no answers and writes no files.
+
+```sh
+./infrastructure/deploy/install-selfhost.sh --preflight-only --json
+```
+
+On a fresh test host, the installer accepts interactive answers or `--env-file PATH`. Keep an answers file outside the checkout. Give only its owner read and write access before entering any credentials.
+
+Use UTF-8 text with Unix line endings. Enter the literal value after the first equals sign. Omit shell quotes, variable references and `export`. The parser rejects unknown or repeated fields.
+
+The wizard hides the SMTP password, storage key pair and feedback token during entry.
+
+Keep the root `.env` private. Never source it as shell code. A full Compose render can print credentials. Use the wrapper's status and health checks below when you share diagnostics. The repository's `.env.example` contains development credentials.
+
+## Domain, network and certificates
+
+| Installer answer | Result | What to provide |
+| --- | --- | --- |
+| `CFG_DOMAIN` | `DOMAIN` | Required. Supply your lowercase base domain, without a scheme, port or service prefix. Compose derives the media URL, origins and default passkey domain. |
+| `CFG_PUBLIC_IP` | `PUBLIC_IP` | Required. Use the IPv4 address callers can reach. Confirm the wizard's detected address against your provider or router. The media plane receives it as `ANNOUNCED_IP`. Coturn advertises it for relay traffic. |
+| `CFG_TURN_REALM` | `TURN_REALM` | Defaults to the base domain. The control plane and coturn use the same realm for relay authentication. |
+| `CFG_TLS_MODE` | Certificate helper command | Choose `letsencrypt`, `import` or `local`. The mode selects a provisioning command. The installer does not store this answer in `.env`. |
+| `CFG_CLIENT_IP_MODE` | `NGINX_CLIENT_IP_MODE` | Defaults to `direct`. Choose `cloudflare-aop` only for a configured custom Authenticated Origin Pull setup on the API and base domain. |
+| `CFG_CLOUDFLARE_AOP_CA` | nginx trust configuration | Required only in `cloudflare-aop` mode. Give the path to your custom public CA certificate in PEM format. Keep the CA private key with its issuer. |
+
+The installer sets `COTURN_CERTS_DIR` to the host directory for the relay certificate pair. The TLS helper delivers the pair and coturn mounts that directory read-only. Use the renewal instructions for your certificate type. [TLS certificates](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates)
+
+The installer starts `TRUSTED_PROXY_CIDRS` and `TRUSTED_PROXIES` at an exact loopback address. During `up`, the wrapper measures the services bridge and sets both to its exact gateway route. The control plane and media plane use these settings to identify the trusted proxy. Leave them under wrapper control. [Proxy setup and checks](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-quickstart.md#trusted-proxy-gateway-provenance)
+
+## Mail and optional feedback
+
+| Installer answer | Runtime setting | Source and use |
+| --- | --- | --- |
+| `CFG_SMTP_HOST`, `CFG_SMTP_PORT` | `SMTP_HOST`, `SMTP_PORT` | Get the submission host and port from your mail provider or relay administrator. Supply a bare host. The default port is 587. Use a TLS-capable relay. The control plane sends account mail here. |
+| `CFG_SMTP_USER`, `CFG_SMTP_PASS` | `SMTP_USERNAME`, `SMTP_PASSWORD` | Use the relay's SMTP credentials when it requires authentication. Get them from its mail administration panel. |
+| `CFG_SMTP_FROM` | `SMTP_FROM` | Use a bare sender address your provider authorizes. The installer defaults to `noreply@` plus your domain. The Let's Encrypt path also uses this address as the certificate contact. |
+| `CFG_FEEDBACK_ENABLED` | Selects the feedback configuration | Defaults to `no`. The installer writes a reserved repository and a generated placeholder. The control plane disables the integration. |
+| `CFG_FEEDBACK_REPO`, `CFG_FEEDBACK_PAT` | `FEEDBACK_REPO`, `FEEDBACK_PAT` | For `yes`, create an issues-enabled GitHub repository. Enter `owner/repo`. Create a fine-grained personal access token for that repository with Issues write access. Submitted feedback goes there. |
+
+Verify mail delivery with a test account and an inbox you control. A successful process start does not test mail delivery. For credential rotation, issue a replacement with the provider first. Update the protected configuration, reload the consuming service, and verify delivery before revoking the old credential. Apply the same sequence to an enabled feedback integration.
+
+## Storage
+
+| Installer answer | Runtime setting | Source and use |
+| --- | --- | --- |
+| `CFG_STORAGE_MODE` | `SELFHOST_STORAGE_MODE` | Defaults to `bundled`. Choose `byo-s3` during fresh setup to use an external bucket. The wrapper selects the Compose files for that mode. |
+| `CFG_STORAGE_BACKEND` | `STORAGE_BACKEND` | For BYO, the installer uses `s3`. The control plane uses its S3-compatible client. |
+| `CFG_STORAGE_ENDPOINT`, `CFG_STORAGE_REGION` | `STORAGE_ENDPOINT`, `STORAGE_REGION` | Use your provider's bare endpoint host, with an optional port. Supply the region if the provider requires one. |
+| `CFG_STORAGE_BUCKET` | `STORAGE_BUCKET` | Use the name of your private bucket. The default is `concord-media`. The control plane checks the bucket at startup. |
+| `CFG_STORAGE_USE_SSL` | `STORAGE_USE_SSL` | Defaults to `true`. Use TLS for connections to your provider. |
+| `CFG_STORAGE_ACCESS_KEY`, `CFG_STORAGE_SECRET_KEY` | `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | Required for BYO. Create a credential for the chosen bucket through your provider. The control plane uses the pair for bucket checks, object access and multipart uploads. |
+
+For bundled storage, the installer sets `MINIO_ROOT_USER`, generates `MINIO_ROOT_PASSWORD` and selects `MINIO_BUCKET`. Compose passes the pair to MinIO. It also maps the pair to the control plane's storage client. The writer retains the MinIO settings in BYO mode for Compose interpolation. The BYO overlay uses the external credentials and leaves the bundled service inactive. [Storage](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage)
+
+## Credentials the installer generates
+
+Each generated secret uses 32 fresh random bytes encoded as 64 hexadecimal characters. Keep each secret with the installation that owns it.
+
+| Runtime setting | Consumer and purpose | What a change affects |
+| --- | --- | --- |
+| `POSTGRES_PASSWORD` | PostgreSQL initializes the application role. Compose builds `DATABASE_URL` for the control plane. | Updating the file alone does not change the password of an existing database role. Coordinate the role and every consumer. |
+| `REDIS_PASSWORD` | Redis requires the password. The application planes receive it in `REDIS_URL`. | Coordinate the Redis password with both application planes. Redis holds active session and presence state. |
+| `JWT_SECRET` | The control plane signs tokens. Both application planes validate tokens. | A signing key change invalidates existing signatures. Restore generates a fresh key and clears old authorization state. Users sign in again. |
+| `MFA_ENCRYPTION_KEY` | The control plane encrypts stored TOTP seeds for multifactor authentication. | Losing the key can make enrolled seeds unreadable. Preserve it with the database backup. |
+| `TURN_SECRET` | The control plane issues time-limited relay credentials. Coturn checks them with the shared secret. | Change both consumers together. Existing relay credentials can fail after a change. Test a relayed call. |
+| `MINIO_ROOT_PASSWORD` | The bundled object store and its control-plane client share this credential. | Change the server and client together. Test upload, download and deletion with a test account. |
+
+MFA key rotation uses `MFA_ENCRYPTION_KEY_VERSION` (default 1) and `MFA_ENCRYPTION_KEYS_RETIRED` for old decrypt-only keys. Keep the prior key available while stored seeds still use it. The rekey tool can count pending rows and re-encrypt them under the active version. Keep the keys needed by each retained backup. [MFA rekey tool](https://github.com/Concord-Voice/Self-Hosted/tree/main/services/control-plane/cmd/mfa-rekey)
+
+## Service identity and feature settings
+
+| Setting | Source | Effect |
+| --- | --- | --- |
+| `ENVIRONMENT`, `INSTANCE_TYPE` | The installer sets `production` and `self-hosted`. | Apply production checks and self-hosted product policy. The API reports capabilities to clients. |
+| `CONTROL_PLANE_REPLICA_COUNT` | The installer sets 1. | The WebSocket hub tracks connected clients in process memory. Keep one control-plane replica. |
+| `ACTIVITY_HISTORY_CLUSTER_ENABLED` | The installer sets `false`. | The operator activates the feature through the drained rollout procedure. Ordinary startup leaves it off. |
+| `CFG_ACTIVITY_HISTORY_OPERATOR_NAME`, `CFG_ACTIVITY_HISTORY_PRIVACY_POLICY_URL` | Populate `ACTIVITY_HISTORY_OPERATOR_NAME` and `ACTIVITY_HISTORY_PRIVACY_POLICY_URL` from your own disclosure. | Optional. Enter the operator name and an absolute HTTPS policy URL for the consent flow. Missing disclosure keeps consent unavailable. |
+| `WS_EVENT_BUDGET_ENABLED`, `WS_EVENT_BUDGET_SCALE_PERCENT` | The installer sets `false` and `100`. | Both keys must exist. Production Compose passes them to the control plane. Use lowercase booleans and whole percentages from 25 to 400. |
+
+Optional service settings, such as the Admin Console and the Klipy GIF integration, have their own configuration. `ADMIN_CONSOLE_ENABLED` defaults to false. The admin console uses separate WebAuthn settings for its domain, allowed origins and security keys. Configure that trust boundary before enabling it. [Admin Console and Host Agent](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-host-agent.md)
+
+For the GIF picker, get `KLIPY_API_KEY` from your Klipy account. An empty key keeps the integration off. The optional `KLIPY_CUSTOMER_ID_KEY` keeps each user’s recent-GIF identity stable when you replace the API key. Generate a separate high-entropy secret for this setting. [Optional integration settings](https://github.com/Concord-Voice/Self-Hosted/blob/main/.env.example)
+
+## Optional account-key authority
+
+The account-key authority has its own database and secret files. The root installer does not write those keys to `.env`. The optional `concord-selfhost authority init` ceremony creates protected database passwords, service keys and an offline recovery export. Store the two recovery keys on separate offline media. Keep the passphrase apart from both. Save the public anchors digest off the host.
+
+The wrapper checks delegation expiry after initialization. The ordinary application backup excludes the authority database. Initializing this overlay alone does not connect the control plane to it. [Authority overlay](https://github.com/Concord-Voice/Self-Hosted/blob/main/docker-compose.authority.yml) · [Ceremony and renewal](https://github.com/Concord-Voice/Self-Hosted/blob/main/infrastructure/deploy/selfhost-authority.sh)
+
+## Check the result
+
+1. Check the owner and permissions of the root `.env` with `stat -c '%a %U' .env` on Linux. Expect mode `600`.
+2. After setup, run `./infrastructure/deploy/concord-selfhost status --json`.
+3. Run `./infrastructure/deploy/concord-selfhost health --json`. Look at each named check if the command fails.
+4. Use two test devices to send a message, open an attachment and complete a call from another network.
+5. Store an encrypted, access-controlled backup away from the host. Include the external bucket in your recovery plan for BYO storage.
+
+The [installer](https://github.com/Concord-Voice/Self-Hosted/blob/main/infrastructure/deploy/install-selfhost.sh) defines the complete fresh-install answer and file schema. Follow each setting through its Compose files. [Production mappings](https://github.com/Concord-Voice/Self-Hosted/blob/main/docker-compose.production.yml) · [Self-host overlay](https://github.com/Concord-Voice/Self-Hosted/blob/main/docker-compose.selfhost.yml) · [BYO overlay](https://github.com/Concord-Voice/Self-Hosted/blob/main/docker-compose.byo-s3.yml)
