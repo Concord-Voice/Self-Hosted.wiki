@@ -4,22 +4,34 @@ Welcome to the Concord Voice Self-Hosted wiki! You run the server, choose where 
 
 The [published v0.3.0 release](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.3.0) includes the bundle, manifest and checksums.
 
-| Build checked on November 30, 2026 | Result |
+| Build and check on November 30, 2026 | Result |
 | --- | --- |
-| Official v0.4.0 draft at `6a7dd8f` | Environment and local certificate checks passed. nginx validation and coturn startup checks failed. The release review retained the publication hold. [Release review](https://github.com/Concord-Voice/Self-Hosted/pull/468) |
+| Official v0.4.0 draft at `6a7dd8f`, local Ubuntu rehearsal | Environment and local certificate checks passed. nginx validation and coturn startup checks failed. The release review retained the publication hold. [Release review](https://github.com/Concord-Voice/Self-Hosted/pull/468) |
+| Same official archive, protected-main acceptance on Ubuntu | The November 30 run passed the host and tool checks. Its rendered port check failed. The evidence covers the guest only. [Acceptance attempt](https://github.com/Concord-Voice/Self-Hosted/actions/runs/46471959338/attempts/1) · [Official release build](https://github.com/Concord-Voice/Self-Hosted/actions/runs/46313946757/attempts/1) |
 | Corrected local archive from `dc1ec2cb22` | The stack started on a fresh Ubuntu 24.04 ARM64 guest. Health, HTTPS, media signaling and TURN TLS checks passed. The guest had the expected media ports. [Startup fix and rehearsal](https://github.com/Concord-Voice/Self-Hosted/pull/471) |
 
 Use the following guides for source rehearsals or an existing installation. Check the [acceptance record](https://github.com/Concord-Voice/Self-Hosted/issues/74) for official bundle verification and public-host results. Find published assets on the [Releases page](https://github.com/Concord-Voice/Self-Hosted/releases).
 
-## Guides
+## Run your first server
 
-* [How it works](https://github.com/Concord-Voice/Self-Hosted/wiki/How-It-Works) follows a message, an upload and a call through the server.
-* [Planning your server](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server) covers host requirements, DNS and ports.
-* [Configuration and secrets](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets) maps each installer answer to its consumer and explains where to get credentials.
-* [Storage](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage) covers bundled storage and your own S3-compatible bucket.
-* [TLS certificates](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates) covers issuance, import and a local lab.
-* [Running the server](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server) explains startup, health checks and the operator commands.
-* [Backups and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery) explains what an archive contains and what you must recover separately.
-* [Security basics](https://github.com/Concord-Voice/Self-Hosted/wiki/Security-Basics) covers access, logging and credential custody.
+1. [Plan the host and network](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server). Choose the DNS names, IPv4 address and ingress rules.
+2. [Prepare the configuration and secrets](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets). Pick a [storage mode](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage) and [certificate mode](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates).
+3. [Rehearse the first install](https://github.com/Concord-Voice/Self-Hosted/wiki/First-Server-Rehearsal). Check the host, connect two test clients and verify mail, messages and calls.
+
+## Help your community
+
+* [How it works](https://github.com/Concord-Voice/Self-Hosted/wiki/How-It-Works) follows a message, attachment and call through your host.
+* [Client compatibility and features](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features) explains missing sign-in options, uploads and version refusals.
+* [Account and device recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-and-Device-Recovery) helps users preserve access to encrypted history.
+* [Community permissions and moderation](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation) covers member access inside the app.
+* [Admin Console](https://github.com/Concord-Voice/Self-Hosted/wiki/Admin-Console) and [Host actions](https://github.com/Concord-Voice/Self-Hosted/wiki/Host-Actions) cover instance administration and approved host operations.
+
+## Keep the installation running
+
+* [Run the server](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server) explains the wrapper, service health and planned shutdown.
+* [Troubleshoot a failure](https://github.com/Concord-Voice/Self-Hosted/wiki/Troubleshooting) starts with the first failed check or the symptom your users see.
+* [Protect the host](https://github.com/Concord-Voice/Self-Hosted/wiki/Security-Basics) covers credentials, administrative access and reporting.
+* [Back up and recover](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery) covers the database, objects, configuration and the first sign-in after restore.
+* [Verify and update a release](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release) explains artifact provenance, the archive switch and recovery of a specific release pair.
 
 For the app itself, see the [Desktop wiki](https://github.com/Concord-Voice/Desktop/wiki) or [Mobile wiki](https://github.com/Concord-Voice/Mobile/wiki).

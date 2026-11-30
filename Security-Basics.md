@@ -9,3 +9,25 @@ Do these before you invite anyone.
 7. **Watch the security-event log.** The control plane will not start without it, for good reason.
 
 Found a security problem in the server? Email security@concordvoice.com. Do not open a public issue for it.
+
+## Decide who needs what
+
+A community moderator acts on users and channels inside the application. An instance administrator uses the separate Admin Console. The deployment user can operate the local stack and read its protected environment. Give each person the level their role requires. Keep backup access separate from ordinary moderation access. [Community permissions](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation) · [Admin Console](https://github.com/Concord-Voice/Self-Hosted/wiki/Admin-Console)
+
+The control plane uses accounts, membership, channel structure and routing metadata to deliver messages. It stores message content as ciphertext. The object store can contain readable profile images. The host also handles signing credentials and account mail, so its integrity matters even when the stored messages are encrypted. [Privacy and trust](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/architecture.md#privacy-and-trust)
+
+## Respond to a credential incident
+
+1. Identify which credential and consumers are affected. A leaked SMTP credential has a different recovery path from a lost MFA encryption key.
+2. For external credentials, issue a replacement scoped to the same service. Update the protected configuration and test the consumer.
+3. Revoke the compromised credential at its owner. Verify the replacement and the old credential's revocation independently.
+4. If the root environment or its backup was exposed, account for every credential inside it. Preserve the MFA keys needed to read retained records and backups.
+5. Keep the timeline and sanitized check results. Use the project's private security reporting channel for vulnerabilities.
+
+Do not paste a full Compose render, environment file, recovery link or backup into an issue. For key-specific rotation effects, see [Configuration and secrets](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets#credentials-the-installer-generates).
+
+## A copied database and a running host pose different risks
+
+Someone who copies the database can learn account, relationship and routing metadata. Stored message ciphertext and wrapped keys alone do not reveal the conversation. An endpoint that already read a message may still hold its plaintext.
+
+Users also trust the running server during password sign-in and recipient key lookup. An operator who changes that software changes this trust boundary. The optional authority overlay has its own keys and database. Starting it alone does not turn on client verification. Avoid promising that encrypted storage protects users against every change a host administrator could make. [Privacy and trust](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/architecture.md#privacy-and-trust)

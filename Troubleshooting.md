@@ -1,0 +1,62 @@
+Start with the first failed check. If the database has not started, rebuilding the media service rarely teaches you anything about it.
+
+## Get a bounded snapshot
+
+Run the wrapper from the installation root as the deployment user. These commands show container state, named checks and a short control-plane log sample.
+
+```sh
+./infrastructure/deploy/concord-selfhost status --json
+./infrastructure/deploy/concord-selfhost health --json
+./infrastructure/deploy/concord-selfhost logs --no-follow --tail=20 control-plane
+```
+
+Plain `logs` follows the stream. Use `--no-follow` for a completed sample and substitute a service such as `coturn` or `media-plane`. Inspect logs locally before sharing excerpts. Keep email addresses, tokens, file paths that identify people and private addresses out of public reports.
+
+`status` reports each container's state, health and exit code. A blank health field means the service has no health check. `health` checks the installation as a whole. Check the process exit status as well as the JSON body. The output schema is currently 1. A check may be absent if an earlier step failed. [Output format](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-machine-output.md)
+
+## Read the failure
+
+| Symptom or failed check | First place to look | What establishes recovery |
+| --- | --- | --- |
+| Preflight returns 2 | Read the `os`, `docker`, `resources`, `logrotate` and `ports` results. Verify the Docker server version as the deployment user. | Repeat the read-only preflight. Each check returns true. |
+| `selfhost-storage: model resolution refused` | Confirm the original installation root, the root `.env`, storage mode and required values. Both WebSocket budget keys must be present and nonempty. Avoid printing the full Compose model. | The wrapper resolves the same project and can return status. |
+| `storage_minio_inactive` fails | In BYO mode, inspect the selected project's MinIO state. A running bundled container conflicts with external storage. Confirm the intended mode before changing containers. | The BYO model selects the external bucket and reports bundled MinIO inactive. |
+| `control_plane` fails | Inspect control-plane status and a short log sample. Check database and Redis status, the security-event log directory and storage connectivity. | The control plane answers its local health endpoint. |
+| `port_posture` fails | Compare rendered and running bindings with the self-host port table. Check the Docker/Compose versions and the selected overlay. | Only the application ports publish as designed. Check from another network too. |
+| `proxy_provenance` fails | Check whether the Compose network changed. The guarded `up` path measures the gateway and updates both application services. Keep the trust routes exact. | Both running services and the persisted routes match the measured gateway. |
+| `coturn_tls` fails | Inspect coturn's state and certificate delivery. A valid nginx certificate does not prove coturn serves the same leaf. | The bounded local TLS check returns the expected leaf on TCP 5349. |
+| `authority_delegation_expiring` appears | The optional account-key authority is within 21 days of expiration. Schedule its delegation renewal while the primary keys remain available. | Renewal passes and the warning clears. An expired delegation fails health. |
+
+Use [TLS certificates](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates) for a delivery failure and [Configuration and secrets](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets) for a refused configuration. If startup reports a failed phase, treat the phase as a starting point. It can identify build, dependency startup, media liveness or protocol readiness without identifying the cause.
+
+## When local health passes
+
+| What the user sees | Check outside the host |
+| --- | --- |
+| Desktop cannot connect to the instance | Resolve the base and API names from the affected network. Check the hostname, certificate chain, dates and client trust. Verify the API's client-configuration and capability routes through nginx. |
+| Registration succeeds but no verification email arrives | Check the configured sender against the mail provider's allowed senders. Check submission credentials, relay TLS and provider delivery results for a controlled test message. |
+| A message arrives but the attachment will not open | Use two authorized test accounts. Upload a fresh small file, then retrieve and open it on the other device. Check storage credentials, bucket availability and whether the recipient has the conversation key. |
+| Chat works but the call fails | Check `media.<domain>` for signaling, the advertised IPv4 and UDP 40000–41999 for direct media. For a relayed call, check TURN connectivity and UDP 49152–49252. Capture separate results for allocation and bidirectional audio. |
+| Problems return after network recreation | Recheck the gateway route and both trust settings. Run the wrapper's health check before retesting external traffic. |
+
+For a support report, include the build, affected client, storage mode, named failure and shortest repeatable user action. A local certificate check and an authenticated remote call answer different questions. [Network plan](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server) · [Public-host checks](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-public-acceptance.md)
+
+## Read an automated check
+
+The JSON object goes to stdout. The operator's explanation goes to stderr. For monitoring, consume the fixed fields and the exit status. Keep human output out of your JSON parser. These abbreviated examples illustrate two different failures.
+
+A failed prerequisite prevents setup. Preflight exits 2 if a check fails.
+
+```json
+{"schema":1,"checks":[{"name":"docker","ok":false}],"ok":false}
+```
+
+A running control plane can coexist with a failed relay certificate check. Health returns a nonzero exit status in this case.
+
+```json
+{"schema":1,"checks":[{"name":"control_plane","ok":true},{"name":"coturn_tls","ok":false}],"ok":false}
+```
+
+An unknown schema needs a reader update. Treat a truncated object, timeout or missing expected check as incomplete evidence. A valid `ok:true` still describes the checks that ran on this host. Keep a separate client-side check for external ingress.
+
+If the sign-in page appears but the Admin Console says **Unable to verify session**, check the protected metrics reader. The basic configuration disables metrics by default. Its health response also participates in the console's initial session check. [Admin Console](https://github.com/Concord-Voice/Self-Hosted/wiki/Admin-Console)

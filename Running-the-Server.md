@@ -33,3 +33,22 @@ Use `status --json` for container state and `health --json` for named checks. Lo
 A corrected source archive passed these local startup checks on Ubuntu. The official v0.4.0 draft used an earlier archive. [Release status](https://github.com/Concord-Voice/Self-Hosted/wiki/Home#release-status)
 
 The optional Host Agent exposes selected wrapper commands through the Admin Console. It requires separate administrator enrollment and authorization for host changes. Avoid running a manual command while the console runs a write job. [Host Agent](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-host-agent.md) · [Backups and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery)
+
+## Stop for maintenance
+
+1. Tell the community when new writes and voice calls should stop. Coordinate with anyone authorized to start a Host Agent job.
+2. From the normal installation root, record `status --json` and `health --json`.
+3. To stop the services while retaining their containers, run `./infrastructure/deploy/concord-selfhost stop`. Expect active calls to disconnect.
+4. To remove the containers and project network while retaining named volumes, use the wrapper's plain `down` verb.
+5. Start from the same installation path with `./infrastructure/deploy/concord-selfhost up`.
+6. Check the new status, local health and one authenticated client action before reopening the instance.
+
+Choose the shutdown verb for the maintenance you need. A later `up` can create a new Docker bridge after `down`. The wrapper measures the gateway before starting the application. An unexpected empty instance deserves a project and volume check before new accounts or messages arrive.
+
+## Read status during startup
+
+Check the container's `state` and `health` together. A running container can still be starting. A service without a Docker health check has a blank health field. The wrapper's separate health command checks live port bindings, proxy provenance and coturn TLS.
+
+To follow one service, run `./infrastructure/deploy/concord-selfhost logs media-plane`. To capture a completed sample, add `--no-follow --tail=20` before the service name. Look for the first failed phase rather than treating later dependent-service failures as separate incidents. [Troubleshooting](https://github.com/Concord-Voice/Self-Hosted/wiki/Troubleshooting)
+
+For a change that affects data, rehearse backup and recovery first. For an archive change, keep both verified releases and the original install path. [Backups and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery) · [Verify and update a release](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release)

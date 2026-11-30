@@ -3,8 +3,8 @@ A text message and a voice call take different paths through your host. That mat
 ## Send a message
 
 1. The sender's device encrypts the message for the conversation.
-2. Host nginx forwards the API request to the Go control plane over a loopback connection.
-3. The control plane checks identity, membership and permission to send. PostgreSQL stores the ciphertext and routing metadata.
+2. The client sends the encrypted envelope over its message connection. Host nginx forwards the WebSocket connection to the Go control plane on loopback.
+3. The control plane checks membership, send permission and the key version. PostgreSQL stores the ciphertext and routing metadata.
 4. The WebSocket hub notifies eligible connected clients. Each recipient's device uses its own keys to read the message.
 
 The hub keeps live connections and channel subscriptions in memory. One control-plane process handles the self-hosted stack. Redis supports short-lived state such as presence and authorization checks. Restarting that process interrupts live connections. Persisted messages remain in PostgreSQL. [Control-plane implementation](https://github.com/Concord-Voice/Self-Hosted/tree/main/services/control-plane/internal)
@@ -30,3 +30,36 @@ Clients read `GET /api/v1/server/capabilities` to discover the deployment type, 
 Server owners manage their communities through the client. An instance administrator can enable a separate Admin Console. Host operations through the optional Host Agent require separate enrollment and authorization. Keep the console and agent setup with the people responsible for the host. [Host Agent guide](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-host-agent.md)
 
 For service boundaries and source paths, see the [Self-Hosted architecture](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/architecture.md).
+
+## Where the state lives
+
+| If this service restarts | What survives or needs to reconnect |
+| --- | --- |
+| Control plane | PostgreSQL retains accounts and messages. Connected clients must rebuild their WebSocket subscriptions. The hub belongs to one control-plane process. |
+| Media plane | Active WebRTC transports belong to the worker processes. Clients need a new media connection after the service loses a transport. |
+| PostgreSQL | Its named volume contains durable account, membership, key and message records. The logging and application containers do not replace this volume. |
+| Redis | Short-lived tickets, presence, budgets and active authorization data live here. The application backup covers a different set of data. |
+| NATS | JetStream keeps selected commands in the broker's own volume. It carries instructions and events between services. |
+| Object storage | The database references files by their storage records. Back up the bundled objects or preserve a matching external bucket recovery point. |
+
+The API can approve a call even though the remote participant's media packets never reach the host. Likewise, ciphertext can exist in PostgreSQL while an authorized device still lacks the key to read it. Separate connection, access, storage and decryption checks when triaging a report.
+
+## What changes when a member leaves?
+
+The control plane tracks membership and determines who should receive the next channel key version. A device with the channel key material wraps the new key for each eligible recipient. The server stores and distributes those wrapped copies. A removed recipient may still have an older key or plaintext from an earlier conversation.
+
+For calls, the server checks the channel and the participant's permission to join. The media plane enforces permitted membership and forwards packets. Each device encrypts its media frames. DTLS-SRTP also protects the WebRTC transport. With a compatible layered video stream, the media plane can select a layer without opening the encrypted content. [Message and media architecture](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/architecture.md) · [Encrypted video layers](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/adr/0022-simulcast-under-e2ee.md)
+
+## Read the implementation
+
+Start with the part that owns the user action. A community server in the app groups channels and members. An installation can host several communities on the same control plane. A person's account belongs to the selected installation.
+
+| Question | First source to open | What to trace |
+| --- | --- | --- |
+| Which API call changes membership or a channel? | [Public OpenAPI description](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/api/openapi.yaml) | Find the method and path, then follow the route in the control plane to its permission check and database operation. |
+| Which operations does the Admin Console display? | [Admin metrics contract](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/api/admin-metrics.openapi.yaml) and [Admin Console](https://github.com/Concord-Voice/Self-Hosted/wiki/Admin-Console) | The metrics specification describes supported reads. Host actions use separate server routes and authorization. |
+| Why does the client offer a feature on one installation? | [Capabilities](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features) | Compare the descriptor, client version and permission for the affected channel. |
+| Who controls subscriptions during a call? | [Media room manager](https://github.com/Concord-Voice/Self-Hosted/blob/main/services/media-plane/src/lib/roomManager.ts) | Follow the room, the publishing participant's producer and the receive-side consumers. The control plane owns the authorization decision. |
+| Where does a client get its message and key types? | [Shared protocol](https://github.com/Concord-Voice/Self-Hosted/tree/main/packages/protocol) and [encryption package](https://github.com/Concord-Voice/Self-Hosted/tree/main/packages/e2ee-client) | These packages live with the service. The desktop and mobile app entry points live in their own repositories. |
+
+For development, use an isolated checkout and disposable data. The development Compose overlay selects the `concordvoice-dev` project and can expose developer tools. The self-host wrapper selects the production and self-host overlays for an operator installation. Keep the model and environment that belong to your task. [Development guide](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/development.md) · [Self-Hosted architecture](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/architecture.md)

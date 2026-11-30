@@ -25,6 +25,25 @@ The wizard hides the SMTP password, storage key pair and feedback token during e
 
 Keep the root `.env` private. Never source it as shell code. A full Compose render can print credentials. Use the wrapper's status and health checks below when you share diagnostics. The repository's `.env.example` contains development credentials.
 
+## Prepare an unattended answers file
+
+Use this example for a disposable bundled-storage rehearsal. Replace the documentation domain and address with values reachable from your test clients. The mail server must authorize the sender. Supply the SMTP username and password through the protected answers file when the relay requires them.
+
+```text
+CFG_DOMAIN=example.org
+CFG_PUBLIC_IP=192.0.2.10
+CFG_TLS_MODE=local
+CFG_STORAGE_MODE=bundled
+CFG_SMTP_HOST=smtp.example.org
+CFG_SMTP_PORT=587
+CFG_SMTP_FROM=noreply@example.org
+CFG_FEEDBACK_ENABLED=no
+```
+
+Create the protected file as the deployment user before entering any values. Keep one field per line. The current parser preserves characters after the first equals sign. An empty password for an authenticated relay will fail delivery later even if the host preflight passed.
+
+The interactive wizard hides secret entry, which is simpler for a first rehearsal. An answers file works well when a second rehearsal must repeat the same choices. Each fresh installation still gets newly generated service secrets.
+
 ## Domain, network and certificates
 
 | Installer answer | Result | What to provide |
