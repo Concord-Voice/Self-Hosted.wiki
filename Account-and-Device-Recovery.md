@@ -1,32 +1,71 @@
-Before helping someone reset an account, ask which access they still have. A full server backup and an account recovery key solve different problems.
+Keep any working device signed in until you know how you will recover your account. First check the [Desktop connection and sign-in method](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In). Each self-hosted instance has separate accounts.
 
-| Situation | What the user needs | Result |
-| --- | --- | --- |
-| New sign-in on the same self-hosted instance | The account credentials and any required second factor | The client signs in to that instance and can use its encrypted account material. |
-| Password reset with a recovery key | Access to the reset flow and the saved recovery key | The client can retain the existing account identity when it rewraps the private key. |
-| Trusted-device recovery v2 | A compatible client and a signed-in device already designated as trusted | Both devices confirm the exchange before the requester imports the original account key. |
-| Explicit destructive reset | The account's supported reset flow and the user's informed consent to replace the identity | The old encrypted history can become unreadable. Explain this before the user chooses it. |
-| The host failed | A matching application backup, object storage and protected host configuration | The operator restores service. Each user still needs the key material required to read their history. |
+**If you need your old messages, stop at any warning about permanent data loss.**
+
+A password reset with the original account key can preserve encrypted history. An account reset replaces that key.
+
+| What you still have | What to try |
+| --- | --- |
+| Your password, but no access to your usual second factor | Select **Choose another form of verification** if available. Use another enrolled method or **Backup Code** if offered. |
+| A saved account recovery key | Verify the account, then use **Recover Account** below. An MFA backup code cannot replace this key. |
+| A signed-in device that you previously designated as trusted | Use **Recover from trusted device instead** if the app offers it. Both devices must confirm the exchange. |
+| A server backup after a host failure | The operator can [restore service](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery). You still need the credentials and keys for your account. |
+
+## Reset a forgotten password
+
+These steps describe Desktop v0.6.3. Keep the same server connection throughout recovery.
+
+1. On **Welcome Back**, select **Forgot password?**
+2. Enter the account email and select **Send Recovery Code**.
+3. Enter the six-digit email code and select **Verify Code**.
+4. Complete each additional check the server requests. A phone code can be one of several checks.
+5. If you have your recovery key, enter it in **Recovery Key** and select **Recover Account**. Otherwise, check for the trusted-device option below.
+6. When **New Password** appears, enter and confirm your new password. Select **Reset Password**.
+7. Wait for **Password Reset Complete**. Sign in with your new password and open a message from before the reset.
+
+A successful password reset revokes the previous sessions. If Desktop reports that the recovery context changed, return to the correct account and request a new code.
 
 ## Compare the two devices
 
-This describes the trusted-device v2 implementation. Check the installed client versions before promising that the workflow is available on a particular device.
+You need two compatible clients and an existing trusted device for the same account. In Desktop v0.6.3, **Designate This Device** does not enroll a device. A device that can sign in is not necessarily a trusted recovery device.
 
-1. On the recovering device, start the recovery request for the correct server and account.
-2. On the designated signed-in device, review that request. Review starts the offer.
-3. Compare every fingerprint group directly between the two devices. Use a trusted channel independent of the recovery relay.
-4. If every group matches, confirm the match on each device. If anything differs, reject the request.
-5. On the recovering device, wait for the account key to arrive and import. Approval on the other device confirms submission only.
-6. Complete the password-reset flow. The client rewraps the original account key under the new password and existing sessions lose their credentials.
-7. Sign in again and open an old message. This checks recovery of the original key.
+1. On the recovering device, select **Recover from trusted device instead**. This option can also appear on the data-loss warning screen.
+2. On the trusted device, open **Settings → Security → Multi-Factor Authentication → Trusted Devices**.
+3. Select **Refresh recovery requests**. Under **Pending Recovery Requests**, select **Review** for your request.
+4. Compare all eight fingerprint groups directly on both devices. Never send the fingerprint to support.
+5. For an unexpected request or any mismatch, select **Reject**. Otherwise, select **These fingerprints match** on each device.
+6. Wait for **New Password** on the recovering device. **Approval submitted** only confirms that the trusted device sent its response.
+7. Complete the password reset and check an old message.
 
-Recovery Circle share release is paused in this implementation. Its saved configuration can remain visible. Do not direct users to it as an active fallback. [Trusted-device design and limitations](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/design/trusted-device-recovery.md)
+If no request appears, check the instance, the account, the device list and the request expiration time. Desktop v0.6.3 pauses **Recovery Circle** setup and recovery. Saved contacts can still appear.
+
+## Before you replace a key
+
+* During authenticator setup, save the recovery key if Desktop offers one. If setup reports a failure, do not assume a key exists. **Replace recovery key** invalidates the previous key.
+* Under **Multi-Factor Authentication**, Desktop can show the recovery key status for accounts with an authenticator or security key. Desktop v0.6.3 disables the separate **Generate Recovery Key** and **Regenerate Recovery Key** buttons.
+* At **Encryption keys couldn’t be recovered**, select **Cancel** while you check other recovery options. **Reset and continue** replaces the encryption keys. **Continue with Account Reset** in the forgotten-password flow also leads to a new identity. With either choice, you lose access to previous encrypted messages.
 
 ## What support can check
 
-* **No email.** Test delivery to a controlled inbox. Check the SMTP sender, relay credentials and provider status. Keep reset links and codes out of support tickets.
-* **No request on a signed-in device.** Confirm it is the designated trusted device, on the same instance and account. Confirm the request is still current.
-* **The account signs in but old messages do not open.** Establish whether recovery retained the original account key. A new identity cannot recreate a lost conversation key.
-* **After a host restore.** Expect a fresh sign-in. Restore invalidates sessions. It can also restore older passwords, registered security keys and trusted-device settings from the backup. Reapply known security changes before reopening access.
+* **No email arrives.** Test delivery to a controlled mailbox. Check the SMTP sender, relay credentials and provider status. Keep passwords, codes, recovery keys and reset links out of tickets.
+* **The app requests an update during a password change.** Update Desktop before you retry **Settings → Security → Change Password**. The server can refuse an older client to preserve encrypted link preview settings.
+* **Only one group conversation fails.** Check current membership first. Desktop checks membership before it shares a pending key. On compatible servers, Desktop can rotate the group key when a member has no public key. A failed lookup can still stop rotation. **Rotate Encryption Key** requires the current key and cannot restore lost history.
+* **Old messages fail across conversations.** Check whether recovery retained the original account key. The operator cannot reconstruct it from stored ciphertext.
+* **After a host restore.** Expect a fresh sign-in. A backup can restore older passwords, registered security keys and trusted-device settings. Reapply known security changes before you reopen access.
 
-The operator can deliver account mail, check service health and restore the server. The normal server stores wrapped key material and message ciphertext. It cannot read an old conversation for the user. [How it works](https://github.com/Concord-Voice/Self-Hosted/wiki/How-It-Works) · [Backups and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery) · [Self-Hosted threat model](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/threat-model.md)
+## Where unsent drafts went
+
+Save important drafts before you sign out or upgrade. Desktop v0.6.3 encrypts saved drafts on the device. It discards older plaintext drafts when it loads stored drafts. Signing out clears local drafts. A server restore cannot recover them.
+
+## If the account says erasure is in progress
+
+**Settings → Account → Danger Zone → Erase account** opens the deletion process. If the server accepts the request for background processing, Desktop signs you out. The sign-in notice confirms that erasure is in progress. You can no longer sign in. A password reset cannot cancel this operation.
+
+## Sources
+
+* [Desktop recovery flow](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Auth/AccountRecovery.tsx) · [Key reset warning](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Auth/KeyRecoveryPrompt.tsx)
+* [Recovery settings and trusted devices](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/MFATierSelector.tsx#L1287-L1426) · [Trusted-device recovery](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/design/trusted-device-recovery.md)
+* [Password change checks](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/users/handlers.go#L2377-L2397) · [Account erasure](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/AccountErasureSection.tsx)
+* [Membership checks](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/services/e2ee/pendingKeyMembership.ts) · [Group key rotation](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/services/e2ee/e2eeService.ts#L2158-L2239)
+* [Draft storage](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/stores/chat/draftMessageStore.ts) · [Session reset](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/services/system/resetService.ts)
+* [How it works](https://github.com/Concord-Voice/Self-Hosted/wiki/How-It-Works) · [Server threat model](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/threat-model.md)

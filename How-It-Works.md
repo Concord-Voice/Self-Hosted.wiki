@@ -31,10 +31,17 @@ Server owners manage their communities through the client. An instance administr
 
 For service boundaries and source paths, see the [Self-Hosted architecture](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/architecture.md).
 
+## What Desktop gets from your server
+
+Desktop v0.6.3 uses the [interface bundled with the app](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/main/spaLoader.ts) on self-hosted connections. Your instance supplies the service configuration and available features. [Updating Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) changes what the client understands. The server still controls which features it offers.
+
+For example, a member can see a different [attachment limit](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads) after connecting to another instance. The member’s role controls access to each channel. A [screen share](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing) also depends on the operating system and capture permissions.
+
 ## Where the state lives
 
 | If this service restarts | What survives or needs to reconnect |
 | --- | --- |
+| Desktop | [Unsent drafts](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-and-Device-Recovery#where-unsent-drafts-went) belong to the device. A server backup cannot restore them. |
 | Control plane | PostgreSQL retains accounts and messages. Connected clients must rebuild their WebSocket subscriptions. The hub belongs to one control-plane process. |
 | Media plane | Active WebRTC transports belong to the worker processes. Clients need a new media connection after the service loses a transport. |
 | PostgreSQL | Its named volume contains durable account, membership, key and message records. The logging and application containers do not replace this volume. |

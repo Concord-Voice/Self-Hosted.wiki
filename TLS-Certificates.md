@@ -31,7 +31,7 @@ sudo infrastructure/deploy/provision-cert.sh local --host homelab.lan --ip 10.0.
 ```
 
 A self-signed certificate gives no protection against someone in the middle of an untrusted network. Use it only on a network you trust.
-Desktop uses Chromium certificate validation. It has no per-server trust prompt or custom CA importer. Check client trust separately from the local coturn TLS check.
+Desktop uses Chromium certificate validation. **Trust This Server** approves a connection to the displayed address. It cannot make an expired certificate, an unknown issuer or a hostname mismatch valid. For a private CA, confirm that the member’s operating system trusts it. Check client trust separately from the local coturn TLS check. [Desktop connection steps](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In#connect-to-the-right-instance) · [Desktop TLS modes](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/docs/self-hosted-client.md#tls-modes)
 
 The full reference is [docs/runbooks/self-hosted-tls.md](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/self-hosted-tls.md).
 

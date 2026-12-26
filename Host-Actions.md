@@ -9,6 +9,12 @@ The **Server** page in the Admin Console answers three different questions. Did 
 
 The service list includes `control-plane`, `media-plane`, `postgres`, `redis`, `nats`, `minio` and `coturn`. You can request 100, 200, 500 or 1,000 lines. The text box shows one snapshot. If you change the selection, click **Show logs** again and check the caption above the output. The console reads these records through a fixed set of Host Agent routes. [Server workspace](https://github.com/Concord-Voice/Self-Hosted/blob/main/client/admin/src/ServerWorkspace.tsx) · [Service and line choices](https://github.com/Concord-Voice/Self-Hosted/blob/main/client/admin/src/server.ts)
 
+## Before you restart or update
+
+If one person reports a problem, check the [Desktop symptoms](https://github.com/Concord-Voice/Self-Hosted/wiki/Troubleshooting#when-only-desktop-fails) first. A host restart interrupts other people’s calls. The **Update** action changes the server. Members [update Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) on their own computers.
+
+Before a planned change, record the server release and check [client compatibility](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features). After the job succeeds, [verify messages, files and calls](https://github.com/Concord-Voice/Self-Hosted/wiki/First-Server-Rehearsal#verify-the-first-users) with two test accounts.
+
 ## Choose a host action
 
 The optional Host Agent runs these jobs as root. The host operator must configure an out-of-band alert destination and import your authorized public security key. The console asks for a fresh key touch for every write. Read the action and the selected tag or archive before touching your key. The authenticator prompt identifies the site.

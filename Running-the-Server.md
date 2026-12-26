@@ -1,4 +1,4 @@
-Use the `concord-selfhost` wrapper for day-to-day operation. Run it from the repository root.
+Run the `concord-selfhost` wrapper from the installation root as the deployment user. The first-start steps below apply to [Self-Hosted v0.6.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.6.0).
 
 ```bash
 ./infrastructure/deploy/concord-selfhost <verb>
@@ -17,7 +17,7 @@ Use `activity-history-activate` for the first activation and `activity-history-r
 
 ## First start on a disposable test host
 
-From the source checkout root, run `./infrastructure/deploy/install-selfhost.sh` as the deployment user. Use the wizard for secret entry. Complete each printed step in order. [Configuration and secrets](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets)
+From the verified installation root, run `./infrastructure/deploy/install-selfhost.sh` as the deployment user. Use the wizard for secret entry. Complete each printed step in order. [Configuration and secrets](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets)
 
 1. Open the firewall. See [Planning your server](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server#firewall).
 2. Run the certificate command it printed. See [TLS certificates](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates).
@@ -25,12 +25,16 @@ From the source checkout root, run `./infrastructure/deploy/install-selfhost.sh`
 4. Test the site with `sudo nginx -t`.
 5. If the test passes, reload nginx.
 6. Prepare the security-event log with `sudo infrastructure/deploy/selfhost-security-event-logging.sh security-event-logging`. Startup requires this host directory.
-7. Run `./infrastructure/deploy/concord-selfhost up`.
-8. Run `./infrastructure/deploy/concord-selfhost health`.
+7. [Reserve UDP ports 40000 to 41999 and 49152 to 49252](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-quickstart.md#reserve-the-media-and-turn-ports) on Linux. Keep any existing reservations in the same list.
+8. On a fresh install, run `sudo ./infrastructure/deploy/selfhost-db-roles.sh init-secrets` to prepare the database owner files.
+9. As the deployment user, run `./infrastructure/deploy/concord-selfhost up`.
+10. Run `./infrastructure/deploy/concord-selfhost health`.
+
+The migration container uses the database owner account. The control plane uses a separate account for normal requests. Back up `/etc/concord-db/secrets` separately. If an existing database loses those files, recover the originals. A new password will fail against the existing database. [Database setup](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-quickstart.md#fresh-installation)
 
 Use `status --json` for container state and `health --json` for named checks. Look for the storage model, published ports, proxy gateway and local coturn TLS checks. Check connection and relay behavior from outside your network. [Machine-readable output](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-machine-output.md)
 
-A corrected source archive passed these local startup checks on Ubuntu. The official v0.4.0 draft used an earlier archive. [Release status](https://github.com/Concord-Voice/Self-Hosted/wiki/Home#release-status)
+After local health passes, [test from two devices](https://github.com/Concord-Voice/Self-Hosted/wiki/First-Server-Rehearsal#verify-the-first-users). Use separate accounts on the same instance. Confirm that the second person can read a new message and open its attachment. Check audio in both directions. If only one client fails, check [client compatibility](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features).
 
 The optional Host Agent exposes selected wrapper commands through the Admin Console. It requires separate administrator enrollment and authorization for host changes. Avoid running a manual command while the console runs a write job. [Host Agent](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-host-agent.md) · [Backups and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery)
 
@@ -41,7 +45,7 @@ The optional Host Agent exposes selected wrapper commands through the Admin Cons
 3. To stop the services while retaining their containers, run `./infrastructure/deploy/concord-selfhost stop`. Expect active calls to disconnect.
 4. To remove the containers and project network while retaining named volumes, use the wrapper's plain `down` verb.
 5. Start from the same installation path with `./infrastructure/deploy/concord-selfhost up`.
-6. Check the new status, local health and one authenticated client action before reopening the instance.
+6. Check status and health. Repeat the two-device test before reopening the instance.
 
 Choose the shutdown verb for the maintenance you need. A later `up` can create a new Docker bridge after `down`. The wrapper measures the gateway before starting the application. An unexpected empty instance deserves a project and volume check before new accounts or messages arrive.
 

@@ -2,22 +2,28 @@ Welcome to the Concord Voice Self-Hosted wiki! You run the server, choose where 
 
 ## Release status
 
-As of November 30 at 1:10 p.m. Eastern, [v0.3.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.3.0) was the latest public release. Its assets include the bundle, manifest and checksums.
-
-| Build and check on November 30, 2026 | Result |
+| Published build | What to check before you start |
 | --- | --- |
-| Official v0.4.0 draft at `6a7dd8f`, local Ubuntu rehearsal | Environment and local certificate checks passed. nginx validation and coturn startup checks failed. The release review retained the publication hold. [Release review](https://github.com/Concord-Voice/Self-Hosted/pull/468) |
-| Same official archive, protected-main acceptance on Ubuntu | The November 30 run passed the host and tool checks. Its rendered port check failed. The evidence covers the guest only. [Acceptance attempt](https://github.com/Concord-Voice/Self-Hosted/actions/runs/46471959338/attempts/1) · [Official release build](https://github.com/Concord-Voice/Self-Hosted/actions/runs/46313946757/attempts/1) |
-| Corrected local archive from `dc1ec2cb22` | The stack started on a fresh Ubuntu 24.04 ARM64 guest. Health, HTTPS, media signaling and TURN TLS checks passed. The guest had the expected media ports. [Startup fix and rehearsal](https://github.com/Concord-Voice/Self-Hosted/pull/471) |
-| v0.4.1-beta.1 candidate at `5a13ba1` | The official build passed. The protected Ubuntu run verified the bundle and passed the host, Docker and invalid-answer checks. The installer then returned `render / port_posture / COMMAND_FAILED` with valid answers. The cause is under investigation. Publication remains on hold. [Beta build](https://github.com/Concord-Voice/Self-Hosted/actions/runs/46478904623) · [Fresh-host acceptance](https://github.com/Concord-Voice/Self-Hosted/actions/runs/46479359118) |
+| [Self-Hosted v0.6.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.6.0) · December 23, 2026 | Use the matching archive, manifest, checksums and software inventory. Review the [upgrade steps](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release) before you change an existing installation. |
+| [Desktop v0.6.3](https://github.com/Concord-Voice/Desktop/releases/tag/v0.6.3) · December 26, 2026 | Check **Settings → About & Updates → Client Info → App Version**. This build corrects configuration requests that could leave the GIF picker unavailable. |
 
-Use the following guides for source rehearsals or an existing installation. Check the [acceptance record](https://github.com/Concord-Voice/Self-Hosted/issues/74) for official bundle verification and public-host results. Find published assets on the [Releases page](https://github.com/Concord-Voice/Self-Hosted/releases).
+**Before you upgrade to Self-Hosted v0.6.0**, ask members with Desktop versions older than 0.4.4 to update. Those versions cannot send channel or conversation encryption keys on this release. Use the matching Compose file to avoid an unintended 25 MiB attachment limit.
+
+These guides distinguish published builds from changes on `main`. Check the [release assets](https://github.com/Concord-Voice/Self-Hosted/releases) for the version you use. Rehearse the installation and test access from outside your network.
 
 ## Run your first server
 
 1. [Plan the host and network](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server). Choose the DNS names, IPv4 address and ingress rules.
 2. [Prepare the configuration and secrets](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets). Pick a [storage mode](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage) and [certificate mode](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates).
 3. [Rehearse the first install](https://github.com/Concord-Voice/Self-Hosted/wiki/First-Server-Rehearsal). Check the host, connect two test clients and verify mail, messages and calls.
+
+## Connect with Desktop
+
+* [Sign in and set up verification](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In) covers the server address, email verification and second factors.
+* [Update Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) explains channels, startup updates and version checks.
+* [Send messages and files](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads) covers group size, upload limits, copied images and GIFs.
+* [Invite people and control link previews](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Invites-and-Link-Previews) covers invite links, discovery and privacy choices.
+* [Join a call and share a screen](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing) covers microphone recovery, app audio and connection checks.
 
 ## Help your community
 

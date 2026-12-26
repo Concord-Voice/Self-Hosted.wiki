@@ -41,6 +41,21 @@ Use [TLS certificates](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Cer
 
 For a support report, include the build, affected client, storage mode, named failure and shortest repeatable user action. A local certificate check and an authenticated remote call answer different questions. [Network plan](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server) · [Public-host checks](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-public-acceptance.md)
 
+## When only Desktop fails
+
+Start with **Settings → About & Updates → Client Info → App Version** if you can sign in. Record the server release as well. For a recent upgrade, repeat the [two-client check](https://github.com/Concord-Voice/Self-Hosted/wiki/First-Server-Rehearsal#verify-the-first-users).
+
+| Symptom | Next check |
+| --- | --- |
+| **Checking server…** stays on screen | Look for the approval dialog. Confirm the address with the operator. [Connect to the right instance](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In#connect-to-the-right-instance). |
+| The address “didn’t respond like a Concord server” | Check both [public endpoints](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features#read-what-this-instance-advertises). Expect JSON from the API host. A login page or redirect indicates a routing problem. |
+| A security key works elsewhere | Check the selected hostname, relying party ID and [allowed origins](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In#check-a-security-key-or-device-prompt). |
+| Sign-in works but sending keys returns `CLIENT_VERSION_TOO_OLD` | On Self-Hosted v0.6.0, [update Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) to 0.4.4 or later. Also check the configured version minimum. |
+| A member cannot open older messages | Check whether the device still has the account key. Read the [recovery choices](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-and-Device-Recovery) before resetting anything. |
+| Uploads stop at 25 MiB or 128 MiB | Compare the [advertised limit and chunked upload support](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads#find-the-attachment-limit). They have different causes. |
+| GIFs or link previews disappear | For [GIFs](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads#if-gifs-do-not-load), check the client version and provider configuration. For links, check the [member’s preview policy](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Invites-and-Link-Previews). |
+| A member can hear a call but cannot speak or share audio | Check [microphone selection, mute and shared sound](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing). Then check [channel permissions](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation). |
+
 ## Read an automated check
 
 The JSON object goes to stdout. The operator's explanation goes to stderr. For monitoring, consume the fixed fields and the exit status. Keep human output out of your JSON parser. These abbreviated examples illustrate two different failures.

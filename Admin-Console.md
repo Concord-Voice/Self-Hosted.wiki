@@ -1,5 +1,14 @@
 If someone reports dropped calls, the Admin Console can tell you whether media traffic changed across the instance. If someone wants a moderator role, open their community in the app. The browser console and the app use separate accounts and permissions. [Community permissions and moderation](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation)
 
+## Choose where to help a Desktop user
+
+| Report | Where to start |
+| --- | --- |
+| One person cannot sign in | Check the [instance address and verification options](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In). Admin security keys use separate settings. |
+| One channel or role is affected | Check [community permissions](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation) in Desktop, including the channel overrides. |
+| One person cannot share sound | Check [the operating system, audio source and viewer controls](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing). |
+| Calls fail across communities | Compare the time of the reports with the media and host views below. Then check [external connectivity](https://github.com/Concord-Voice/Self-Hosted/wiki/Troubleshooting#when-local-health-passes). |
+
 ## Get into the console
 
 Open `/admin/` at the HTTPS admin address configured by your host operator. That address matters. The production control plane checks a Cloudflare Access assertion and the admin security key checks the WebAuthn origin. The basic configuration leaves `ADMIN_CONSOLE_ENABLED` off. Its public API hostname does not serve as an alternate admin address. [Admin route registration](https://github.com/Concord-Voice/Self-Hosted/blob/main/services/control-plane/internal/api/admin_wiring.go) · [Production configuration](https://github.com/Concord-Voice/Self-Hosted/blob/main/docker-compose.production.yml)

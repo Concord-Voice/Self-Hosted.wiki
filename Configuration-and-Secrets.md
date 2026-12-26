@@ -1,6 +1,6 @@
 You supply the domain, mail service and any external storage account. The fresh installer generates the passwords that belong to this stack. You do not need a GitHub token to run chat or voice.
 
-This reference follows current `main`. The v0.3.0 installer takes `CFG_TRUSTED_CIDRS`. Current source derives the gateway during startup. Use the [tagged installer](https://github.com/Concord-Voice/Self-Hosted/blob/v0.3.0/infrastructure/deploy/install-selfhost.sh) for that bundle. See [release status](https://github.com/Concord-Voice/Self-Hosted/wiki/Home#release-status) before planning an installation.
+Use the installer and Compose files from the same [release](https://github.com/Concord-Voice/Self-Hosted/wiki/Home#release-status). The database and upload settings below describe v0.6.0. For a v0.3.0 bundle, use its [tagged installer](https://github.com/Concord-Voice/Self-Hosted/blob/v0.3.0/infrastructure/deploy/install-selfhost.sh). It takes `CFG_TRUSTED_CIDRS`. Later builds measure the gateway at startup.
 
 ## Where the values go
 
@@ -48,7 +48,7 @@ The interactive wizard hides secret entry, which is simpler for a first rehearsa
 
 | Installer answer | Result | What to provide |
 | --- | --- | --- |
-| `CFG_DOMAIN` | `DOMAIN` | Required. Supply your lowercase base domain, without a scheme, port or service prefix. Compose derives the media URL, origins and default passkey domain. |
+| `CFG_DOMAIN` | `DOMAIN` | Required. Supply your lowercase base domain, without a scheme, port or service prefix. Compose derives the media URL, origins and default WebAuthn relying party ID. |
 | `CFG_PUBLIC_IP` | `PUBLIC_IP` | Required. Use the IPv4 address callers can reach. Confirm the wizard's detected address against your provider or router. The media plane receives it as `ANNOUNCED_IP`. Coturn advertises it for relay traffic. |
 | `CFG_TURN_REALM` | `TURN_REALM` | Defaults to the base domain. The control plane and coturn use the same realm for relay authentication. |
 | `CFG_TLS_MODE` | Certificate helper command | Choose `letsencrypt`, `import` or `local`. The mode selects a provisioning command. The installer does not store this answer in `.env`. |
@@ -84,13 +84,24 @@ Verify mail delivery with a test account and an inbox you control. A successful 
 
 For bundled storage, the installer sets `MINIO_ROOT_USER`, generates `MINIO_ROOT_PASSWORD` and selects `MINIO_BUCKET`. Compose passes the pair to MinIO. It also maps the pair to the control plane's storage client. The writer retains the MinIO settings in BYO mode for Compose interpolation. The BYO overlay uses the external credentials and leaves the bundled service inactive. [Storage](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage)
 
+## Attachment size
+
+Set `UPLOAD_MAX_SIZE` in the protected runtime configuration at the installation root. This v0.6.0 setting applies to each file in channels and direct messages. Keep it out of the installer answers file.
+
+* Leave it unset for **1 GiB**.
+* To set a different limit, use whole bytes from `1048576` (1 MiB) through `4294967296` (4 GiB). For example, `UPLOAD_MAX_SIZE=67108864` sets 64 MiB. Values outside the accepted range stop the control plane at startup.
+* Update `docker-compose.yml` with the images. Older files can pass `26214400` even if you never chose a 25 MiB limit.
+
+After the control plane starts with the new configuration, check the [Desktop limit notice and readback](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads). The [capability contract](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/api/server-capabilities.md) describes the value sent to clients.
+
 ## Credentials the installer generates
 
-Each generated secret uses 32 fresh random bytes encoded as 64 hexadecimal characters. Keep each secret with the installation that owns it.
+On a fresh v0.6.0 installation, complete the printed database setup before the first `up`. Run `sudo ./infrastructure/deploy/selfhost-db-roles.sh init-secrets` from the installation root. If you already have a database and lost the files, recover them from backup. A new password cannot unlock the existing database. [Database roles and upgrades](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-backup-restore.md#migrations-000229-000230-database-roles)
 
 | Runtime setting | Consumer and purpose | What a change affects |
 | --- | --- | --- |
-| `POSTGRES_PASSWORD` | PostgreSQL initializes the application role. Compose builds `DATABASE_URL` for the control plane. | Updating the file alone does not change the password of an existing database role. Coordinate the role and every consumer. |
+| `POSTGRES_APP_PASSWORD` | The control plane uses the runtime role. | Keep the application and database role credentials in sync. |
+| `POSTGRES_PASSWORD` | A marker after setup. The owner password lives in protected files under `/etc/concord-db/secrets`. | Preserve the files in your host backup. The migration service needs the existing database owner password. |
 | `REDIS_PASSWORD` | Redis requires the password. The application planes receive it in `REDIS_URL`. | Coordinate the Redis password with both application planes. Redis holds active session and presence state. |
 | `JWT_SECRET` | The control plane signs tokens. Both application planes validate tokens. | A signing key change invalidates existing signatures. Restore generates a fresh key and clears old authorization state. Users sign in again. |
 | `MFA_ENCRYPTION_KEY` | The control plane encrypts stored TOTP seeds for multifactor authentication. | Losing the key can make enrolled seeds unreadable. Preserve it with the database backup. |
@@ -112,6 +123,14 @@ MFA key rotation uses `MFA_ENCRYPTION_KEY_VERSION` (default 1) and `MFA_ENCRYPTI
 Optional service settings, such as the Admin Console and the Klipy GIF integration, have their own configuration. `ADMIN_CONSOLE_ENABLED` defaults to false. The admin console uses separate WebAuthn settings for its domain, allowed origins and security keys. Configure that trust boundary before enabling it. [Admin Console and Host Agent](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-host-agent.md)
 
 For the GIF picker, get `KLIPY_API_KEY` from your Klipy account. An empty key keeps the integration off. The optional `KLIPY_CUSTOMER_ID_KEY` keeps each user’s recent-GIF identity stable when you replace the API key. Generate a separate high-entropy secret for this setting. [Optional integration settings](https://github.com/Concord-Voice/Self-Hosted/blob/main/.env.example)
+
+Desktop v0.6.3 corrects a [client configuration request](https://github.com/Concord-Voice/Desktop/releases/tag/v0.6.3) that can affect the picker. Test a GIF search and preview after you confirm the server setting.
+
+## Member sign-in options
+
+* **Security keys.** Compare `WEBAUTHN_RP_ID` with the exact API hostname members enter. Check `WEBAUTHN_RP_ORIGINS` for that HTTPS origin. The [production defaults](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docker-compose.production.yml) use the base domain for the ID. Review [Desktop sign-in](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In#check-a-security-key-or-device-prompt) before changing an existing relying party.
+* **Phone verification.** Leave `PHONE_MFA_ENABLED` off to run without a phone provider. For an opt-in deployment, follow the [phone MFA runbook](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/phone-mfa.md). It covers Twilio Verify credentials, routes, consent and rollback. Confirm `auth.phoneMfa` and test enrollment, sign-in and recovery with a dedicated account.
+* **Email.** Test your SMTP configuration separately. Enabling phone verification does not replace registration email.
 
 ## Optional account-key authority
 

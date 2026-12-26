@@ -37,6 +37,10 @@ Provision a bucket in your provider account before startup. Give the application
 
 Precreating the bucket lets you scope the credential to that bucket. An account-wide storage administrator key gives the app more access than it needs.
 
+## Check an upload refusal
+
+Check the [per-file limit](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets#attachment-size) before changing bucket permissions. The same limit applies in both storage modes. If only large files fail, check [Desktop’s upload path](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads#find-the-attachment-limit). A successful small upload does not exercise the chunked transfer path.
+
 ## Find a missing object
 
 First check whether the symptom affects a previous upload or a new one. A new upload can succeed even when the provider restored a bucket from the wrong date. Check that the expected database record and the object both exist on the selected backend.

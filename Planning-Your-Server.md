@@ -30,6 +30,8 @@ On IPv4, Docker publishes its ports ahead of UFW, so UFW alone does not block th
 
 Run the installer’s read-only checks on the candidate host before configuring it. A successful local check covers neither provider firewall rules nor router forwarding. [Installer source](https://github.com/Concord-Voice/Self-Hosted/blob/main/infrastructure/deploy/install-selfhost.sh)
 
+Before the first start, reserve UDP 40000–41999 and 49152–49252 for media and TURN on Linux. Preserve any other reservations. This prevents outgoing connections from taking a port the server needs. [Port reservation procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-quickstart.md#reserve-the-media-and-turn-ports)
+
 ## Decide before you start
 
 * **Storage:** bundled, or your own S3 bucket. You cannot switch later. See [Storage](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage).
@@ -40,7 +42,7 @@ Run the installer’s read-only checks on the candidate host before configuring 
 1. Resolve the base domain and the API, media and TURN names from a network outside the host. Each answer must reach the planned service.
 2. Check inbound rules at every boundary you control. This can include the provider firewall, home router, host firewall and Docker's published ports.
 3. For nginx, verify HTTPS on the API hostname with normal certificate checking enabled. For Let's Encrypt HTTP validation, the base and service names need TCP 80.
-4. Test call signaling on the media hostname. Then place a call between two separate networks.
+4. Test call signaling on the media hostname. Then [place a Desktop call](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing) between two separate networks.
 5. Test the TURN relay path with controlled clients that require a relay. Record allocation and working two-way media separately.
 6. Confirm the internal services have no public listener. Check the address families your host and DNS publish.
 

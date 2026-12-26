@@ -1,4 +1,17 @@
-If two people connect to different instances, they can see different sign-in options with the same client build. Start at the server each person selected.
+Start with the **server address**, **server release** and **Desktop app version**. Two people can use the same Desktop build and see different options on different instances.
+
+## Check your version pair
+
+These examples use [Self-Hosted v0.6.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.6.0) and [Desktop v0.6.3](https://github.com/Concord-Voice/Desktop/releases/tag/v0.6.3).
+
+| Question | What to expect |
+| --- | --- |
+| Can everyone send encrypted messages? | Desktop versions before 0.4.4 cannot send channel or conversation keys on this server. [Check installed versions](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) before the server upgrade. |
+| Why is there no passkey sign-in or backup email option? | The client has these controls. The server support arrived [after v0.6.0](https://github.com/Concord-Voice/Self-Hosted/pull/839). A security key used as a second factor is a separate option. [Sign-in guide](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In) |
+| Can a group DM include 25 people? | The v0.6.0 limit is 10, including the creator. Check [group size and uploads](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads). |
+| Can people list a community or choose a custom invite? | Check the directory and invite flags below, then the member’s [permissions and server settings](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Invites-and-Link-Previews). |
+| Why is a call missing from DM history while it is live? | This server release lacks [live DM call events](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing#a-dm-shows-the-result-only-after-the-call-ends). Check audio separately. |
+| Where is the inactive-member preview? | It requires newer [Desktop](https://github.com/Concord-Voice/Desktop/pull/569) and [server](https://github.com/Concord-Voice/Self-Hosted/pull/863) changes. See [moderation](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation). |
 
 ## Read what this instance advertises
 
@@ -14,10 +27,12 @@ The first endpoint supplies runtime client configuration. The second describes t
 | What the user wants | What a self-hosted instance supplies | What the operator checks |
 | --- | --- | --- |
 | Register with email and password | Password registration requires email verification. | Register a test account and complete verification through your SMTP service. |
-| Add multifactor authentication | The descriptor advertises TOTP. It lists WebAuthn when the relying party is configured. | Check `auth.mfaMethods` and the relying-party domain and origins. |
+| Add multifactor authentication | TOTP and configured security keys appear in `auth.mfaMethods`. Phone delivery is optional. | Check `auth.phoneMfa` separately, then account eligibility and the [sign-in settings](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In). |
 | Use an enterprise or social login | Google and Apple sign-in are disabled by self-hosted policy. The descriptor also reports LDAP and SAML unavailable. | Offer the supported sign-in methods for this instance. |
 | Use premium community features | The server grants the current self-hosted entitlement set. | Look for `features.entitlementMode` equal to `self-hosted-unlocked`. User roles still control what members may do. |
-| Upload a large attachment | Chunked upload requires the associated storage and session routes. | Inspect `features.chunkedAttachmentUpload` and test an upload and readback. Older servers can omit the flag. |
+| Upload a large attachment | The instance can set its own per-file limit. | Check `customizedSettings` for `attachmentMaxBytes` and `features.chunkedAttachmentUpload` for large transfers. |
+| Find a community or use a custom link | The server advertises options separately. | Check `features.airspaceSupported`, `features.vanityInvitesSupported` and `features.serverTagsSupported`. Older servers can omit them. |
+| Sync link preview preferences | The server can store a separate encrypted preview policy. | Check `features.linkPreviewPolicySync`. If discovery fails, Desktop suppresses automatic previews. |
 | Opt in to Activity History | Eligibility depends on the cluster gate, one explicitly configured replica and the operator's disclosure. Each user makes their own consent choice. | Check for `features.activityHistorySupported` and review the operator name and HTTPS privacy-policy URL. |
 | Use the GIF picker | The optional provider integration needs a configured Klipy key. | Check the configuration and the user-facing picker. A self-hosted entitlement does not create a provider account. |
 
@@ -25,15 +40,27 @@ Community permissions, client support and instance capabilities are separate che
 
 ## Handle a client-version refusal
 
-The source supports minimum reader versions for Desktop, iOS and Android. It checks the declared client version on authenticated HTTP and WebSocket paths. Public setup and recovery routes remain reachable. Successful capability discovery alone does not establish compatibility for a signed-in user.
+Self-Hosted v0.6.0 checks for Desktop 0.4.4 or later when a client sends encryption keys. This check applies even if the operator leaves `CLIENT_MIN_VERSION` unset. [Release upgrade notes](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-quickstart.md)
+
+The server also supports minimum reader versions for Desktop, iOS and Android. It checks the declared client version on authenticated HTTP and WebSocket paths. Public setup and recovery routes remain reachable. Successful capability discovery alone does not establish compatibility for a signed-in user.
 
 1. Record the client platform and version from the affected installation.
 2. Check whether the server returned `CLIENT_VERSION_TOO_OLD` on the authenticated request.
 3. Compare the installed version to the configured floor. `CLIENT_MIN_VERSION` applies to Desktop. iOS and Android have separate settings.
-4. Update the client to a build suitable for this server. Repeat sign-in, message retrieval and attachment readback.
+4. [Update Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) or the affected mobile client. Send a new message. Open it and an attachment on a second device.
 5. If only one account or channel still fails, inspect membership and permissions before changing a deployment-wide setting.
 
-A client version declaration expresses compatibility. It does not identify the user or grant a permission. Keep a known-good client available when rehearsing upgrades. [Capability and version contract](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/api/server-capabilities.md) · [Verify and update a release](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release)
+A client version declaration expresses compatibility. It does not identify the user or grant a permission. Keep a known-good client available when rehearsing upgrades. [Capability and version contract](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/api/server-capabilities.md) · [Verify and update a release](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release)
+
+## Two Desktop installations look different
+
+First compare **App Version** and the selected instance. Then check each person’s settings.
+
+* Under **Settings → Appearance → Theme**, **Background atmosphere** adds grain and a slow glow. **Reduce Animations** stops the motion. **High Contrast** hides both effects. Select **Apply** to keep a change or **Revert** to discard it.
+* If a preference differs after a connection failure, reconnect with the same account. Desktop retries failed uploads a limited number of times. Check the setting again on the second device.
+* For a link preview conflict, [compare the saved rules](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Invites-and-Link-Previews) before you overwrite either copy.
+
+[Appearance controls](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/AppearanceSection.tsx) · [Preference sync](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/services/system/preferencesSync.ts)
 
 ## Desktop works but Mobile cannot connect
 

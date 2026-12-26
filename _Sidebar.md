@@ -8,6 +8,14 @@
 * [TLS certificates](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates)
 * [Storage](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage)
 
+**Desktop**
+
+* [Sign in and set up verification](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In)
+* [Update Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates)
+* [Messages and uploads](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads)
+* [Invites and link previews](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Invites-and-Link-Previews)
+* [Voice and screen sharing](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing)
+
 **Use and administer**
 
 * [How it works](https://github.com/Concord-Voice/Self-Hosted/wiki/How-It-Works)
