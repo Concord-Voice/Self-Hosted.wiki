@@ -44,9 +44,11 @@ Operators can check `auth.mfaMethods` for `webauthn`. The addresses must also ma
 
 Test enrollment and sign-in with a test account before you rely on a key. Changing the relying party can make existing credentials unusable. Keep another sign-in method available.
 
+If you enable MFA during another sign-in or session refresh, the server can request the new factor there. Use the factor you just confirmed. If you signed out during setup, sign in and start setup again.
+
 ## Add a phone or pair it with email
 
-Phone verification is off by default. The operator must configure [phone verification](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/phone-mfa.md). Check `auth.phoneMfa` in the [server capabilities](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features). The server also decides which accounts can add or replace a phone.
+Phone verification is off by default. The operator must [configure and test phone verification](https://github.com/Concord-Voice/Self-Hosted/wiki/Phone-Verification). Check `auth.phoneMfa` in the [server capabilities](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features). The server also decides which accounts can add or replace a phone.
 
 1. Open **Settings → Security → Multi-Factor Authentication**. Set up an authenticator app or security key first.
 2. Select **Set up phone verification** or **Change phone number**.
@@ -58,15 +60,18 @@ Phone verification is off by default. The operator must configure [phone verific
 
 **Retry phone status** checks eligibility without sending a code. If a code is late, wait until **Didn’t receive a code?** appears. If you change delivery methods, review the new consent prompt.
 
-You can manage email and phone separately. **Hardened Mode** pairs them as **Email + phone verification**. Both must be active and available for sign-in. Enter the email code first, then the phone code. Other sign-in methods remain available. Recovery requires both codes when paired.
+You can manage email and phone separately. **Hardened Mode** pairs them as **Email + phone verification**. Both must be active and available for sign-in. Enter the email code first, then the phone code. Recovery requires both codes when paired.
+
+Self-Hosted v0.6.0 requires a separate authenticator app or security key for paired sign-in. Keep at least one of these available for sign-in. The server refuses to remove the last one or reserve it for recovery while the pair is active.
 
 To keep email and withdraw phone consent, turn off **Hardened Mode** first. Select **Remove phone verification** and confirm your identity. For a lost phone or password, see [Account and device recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-and-Device-Recovery).
 
 ## Features that need a newer server
 
-Desktop v0.6.3 includes the following account controls. Self-Hosted v0.6.0 lacks the corresponding server changes. The following describes [Self-Hosted source at dbd42125e](https://github.com/Concord-Voice/Self-Hosted/commit/dbd42125e20d0461da99e7dca87bf0d3c1d49fb3).
+Desktop v0.6.3 includes the following account controls. Self-Hosted v0.6.0 lacks the corresponding server changes. These steps apply to [Self-Hosted source at 266475e31](https://github.com/Concord-Voice/Self-Hosted/commit/266475e3196d59e73f2a97813811b9705eeb1e8a).
 
-* **Required setup.** When `auth.mfaRequiredAtSignup` is true, enroll an authenticator app, supported passkey or security key before continuing. Email and phone alone cannot complete this step.
+* **Registration.** The server requires explicit acceptance of the terms and privacy policy. Operators can supply HTTPS links in `TERMS_URL` and `PRIVACY_POLICY_URL`. These settings are separate from the phone disclosures.
+* **Required setup.** Self-Hosted defaults `REQUIRE_MFA_AT_SIGNUP` to `false`. When `auth.mfaRequiredAtSignup` is true, enroll an authenticator app, supported passkey or security key before continuing. Email and phone alone cannot complete this step.
 * **Passkeys.** If `auth.passkeysSupported` is true, look for **Set Up Passkey** or **+ Add Passkey** under **Multi-Factor Authentication**. Select **Sign in with a passkey** at your next sign-in. Complete the device prompt. Desktop still asks for your password to open encrypted messages.
 * **Email addresses.** Expand **Account & Backup Emails** under **Multi-Factor Authentication**. If you see **Could not load backup emails**, check server support before troubleshooting mail delivery.
 
@@ -78,7 +83,7 @@ On a compatible server, you can choose a different mailbox for email MFA codes.
 4. Choose the address under **Email MFA delivery target**. Confirm your identity and select **Save Delivery Target**.
 5. Look for **Email MFA delivery target updated.**
 
-This changes where email MFA codes go. To change the account address, use **Change Primary Email** and confirm the code at the new address.
+This changes where email MFA codes go. You can have up to two verified backup addresses. To change the account address, use **Change Primary Email** and confirm the code at the new address. The server reserves the previous primary address for 72 hours.
 
 ## Changes to the connection prompt after v0.6.3
 
@@ -89,5 +94,6 @@ This changes where email MFA codes go. To change the account address, use **Chan
 * [Desktop sign-in screens](https://github.com/Concord-Voice/Desktop/tree/v0.6.3/desktop/src/renderer/components/Auth) · [Server approval](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/main/main.ts#L3140-L3218)
 * [Desktop WebAuthn origin](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/main/webauthnCeremony.ts#L109-L121) · [Production defaults](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docker-compose.production.yml#L199-L217)
 * [Phone verification](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/docs/phone-mfa.md) · [Released server capabilities](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/servercapabilities/handlers.go)
-* [Newer server capabilities](https://github.com/Concord-Voice/Self-Hosted/blob/dbd42125e20d0461da99e7dca87bf0d3c1d49fb3/services/control-plane/internal/servercapabilities/handlers.go) · [Signup policy](https://github.com/Concord-Voice/Self-Hosted/blob/dbd42125e20d0461da99e7dca87bf0d3c1d49fb3/services/control-plane/pkg/config/signup_mfa.go)
-* [Backup email controls](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/BackupEmailsSection.tsx) · [Backup email support](https://github.com/Concord-Voice/Self-Hosted/blob/dbd42125e20d0461da99e7dca87bf0d3c1d49fb3/services/control-plane/internal/mfa/backup_emails.go)
+* [Paired sign-in requirements](https://github.com/Concord-Voice/Self-Hosted/pull/783) · [Sign-in during setup](https://github.com/Concord-Voice/Self-Hosted/pull/792)
+* [Newer server capabilities](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/internal/servercapabilities/handlers.go) · [Signup policy](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/pkg/config/signup_mfa.go)
+* [Backup email controls](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/BackupEmailsSection.tsx) · [Backup email support](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/internal/mfa/backup_emails.go)

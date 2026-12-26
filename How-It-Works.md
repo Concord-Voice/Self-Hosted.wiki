@@ -9,6 +9,16 @@ A text message and a voice call take different paths through your host. That mat
 
 The hub keeps live connections and channel subscriptions in memory. One control-plane process handles the self-hosted stack. Redis supports short-lived state such as presence and authorization checks. Restarting that process interrupts live connections. Persisted messages remain in PostgreSQL. [Control-plane implementation](https://github.com/Concord-Voice/Self-Hosted/tree/main/services/control-plane/internal)
 
+### What happens on reconnect?
+
+The client requests a single-use ticket with `POST /api/v1/auth/ws-ticket` and uses it within 30 seconds to open `/api/v1/ws`. Each reconnect needs a fresh ticket. Check [client and API integration](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-and-API-Integration) when sign-in works but live messages stop.
+
+Self-Hosted v0.6.0 uses separate database roles. A short-lived job applies migrations as the owner. The running control plane uses an application role. Back up the [owner files](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets#credentials-the-installer-generates) with your recovery materials.
+
+### What remains after deletion?
+
+The database keeps a reservation for each message ID so another message cannot reuse it. A reservation contains only the ID. [Message capacity](https://github.com/Concord-Voice/Self-Hosted/wiki/Message-Capacity) explains how to check the limit. [Data retention](https://github.com/Concord-Voice/Self-Hosted/wiki/Data-Retention) covers message timers, queued account deletion, stored objects and backup copies.
+
 ## Add an attachment
 
 The sender encrypts a private attachment before upload. The control plane handles authorization and object storage. Other participants fetch the encrypted object and decrypt it on their devices. Avatars and banners follow a separate path. The server can read those images, along with account details, channel membership and message metadata.
@@ -19,7 +29,7 @@ The same client action can use bundled MinIO or your external bucket. That choic
 
 The control plane checks channel access. The client then uses Socket.IO to negotiate a WebRTC transport with the media plane. Its mediasoup workers forward encrypted audio, video and screen-share frames to other call participants. Recipients decrypt them on their devices.
 
-Clients try the advertised media address. If the network blocks a direct path, the client can use short-lived credentials for the coturn relay. NATS carries service events and JetStream carries durable voice commands. Call audio travels over WebRTC.
+Clients try the advertised media address. If the network blocks a direct path, the client can use short-lived credentials for the coturn relay. NATS carries service events and JetStream carries durable voice commands. Call audio travels over WebRTC. Verify the [direct and relayed paths](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks) separately.
 
 If two people can chat but a call fails, start with the announced IPv4 address and media ports. Test a relayed call from a separate network. A working API proves little about the path your audio took. [Planning your server](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server)
 
@@ -56,6 +66,12 @@ The API can approve a call even though the remote participant's media packets ne
 The control plane tracks membership and determines who should receive the next channel key version. A device with the channel key material wraps the new key for each eligible recipient. The server stores and distributes those wrapped copies. A removed recipient may still have an older key or plaintext from an earlier conversation.
 
 For calls, the server checks the channel and the participant's permission to join. The media plane enforces permitted membership and forwards packets. Each device encrypts its media frames. DTLS-SRTP also protects the WebRTC transport. With a compatible layered video stream, the media plane can select a layer without opening the encrypted content. [Message and media architecture](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/architecture.md) · [Encrypted video layers](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/adr/0022-simulcast-under-e2ee.md)
+
+## How the server handles account keys
+
+In the [current password flow](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docs/architecture.md#privacy-and-trust), the control plane receives the password over TLS. A member still relies on the running service for sign-in and recipient key lookup. The optional [account-key authority](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-Key-Authority) has a separate database and trust settings.
+
+The [credential design](https://github.com/Concord-Voice/Self-Hosted/pull/828) and [new storage fields](https://github.com/Concord-Voice/Self-Hosted/pull/837) on the December 26 branch prepare for a different sign-in protocol. They do not switch the login flow on an installed server.
 
 ## Read the implementation
 

@@ -1,4 +1,4 @@
-Welcome to the Concord Voice Self-Hosted wiki! You run the server, choose where it stores files, and manage the hardware your community calls through.
+Run a Concord Voice instance for your community. Start with the [server release guide](https://github.com/Concord-Voice/Self-Hosted/wiki/Server-Release-Guide) for a new installation or upgrade. If the server is already online, go to [Desktop sign-in](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In) or [troubleshooting](https://github.com/Concord-Voice/Self-Hosted/wiki/Troubleshooting).
 
 ## Release status
 
@@ -9,13 +9,14 @@ Welcome to the Concord Voice Self-Hosted wiki! You run the server, choose where 
 
 **Before you upgrade to Self-Hosted v0.6.0**, ask members with Desktop versions older than 0.4.4 to update. Those versions cannot send channel or conversation encryption keys on this release. Use the matching Compose file to avoid an unintended 25 MiB attachment limit.
 
-These guides distinguish published builds from changes on `main`. Check the [release assets](https://github.com/Concord-Voice/Self-Hosted/releases) for the version you use. Rehearse the installation and test access from outside your network.
+The v0.6.0 test verified a fresh installation and the upgrade from v0.5.0 on a disposable guest. [Check the test results](https://github.com/Concord-Voice/Self-Hosted/wiki/Server-Release-Guide#what-the-release-tests-covered) before planning recovery. That run did not verify rollback to v0.5.0 or access from the public internet.
 
 ## Run your first server
 
 1. [Plan the host and network](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server). Choose the DNS names, IPv4 address and ingress rules.
 2. [Prepare the configuration and secrets](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets). Pick a [storage mode](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage) and [certificate mode](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates).
 3. [Rehearse the first install](https://github.com/Concord-Voice/Self-Hosted/wiki/First-Server-Rehearsal). Check the host, connect two test clients and verify mail, messages and calls.
+4. [Check voice and TURN](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks) from another network. Confirm the route and audio in both directions.
 
 ## Connect with Desktop
 
@@ -33,12 +34,23 @@ These guides distinguish published builds from changes on `main`. Check the [rel
 * [Community permissions and moderation](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation) covers member access inside the app.
 * [Admin Console](https://github.com/Concord-Voice/Self-Hosted/wiki/Admin-Console) and [Host actions](https://github.com/Concord-Voice/Self-Hosted/wiki/Host-Actions) cover instance administration and approved host operations.
 
+## Choose optional features
+
+* [Phone verification](https://github.com/Concord-Voice/Self-Hosted/wiki/Phone-Verification) covers provider setup, consent, testing and disabling delivery.
+* [Feedback and screenshots](https://github.com/Concord-Voice/Self-Hosted/wiki/Feedback-and-Screenshots) explains where reports go and who can see an image.
+* [Account-key authority](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-Key-Authority) covers separate setup, renewal and recovery for installations that use it.
+* [Member activity and pruning](https://github.com/Concord-Voice/Self-Hosted/wiki/Member-Activity-and-Pruning) covers newer source builds. These controls came after v0.6.0.
+
 ## Keep the installation running
 
 * [Run the server](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server) explains the wrapper, service health and planned shutdown.
 * [Troubleshoot a failure](https://github.com/Concord-Voice/Self-Hosted/wiki/Troubleshooting) starts with the first failed check or the symptom your users see.
+* [Check message capacity](https://github.com/Concord-Voice/Self-Hosted/wiki/Message-Capacity) explains HTTP 507 and why deleting messages does not restore the allowance.
+* [Review data retention](https://github.com/Concord-Voice/Self-Hosted/wiki/Data-Retention) covers expiration, account erasure, logs and backup copies.
 * [Protect the host](https://github.com/Concord-Voice/Self-Hosted/wiki/Security-Basics) covers credentials, administrative access and reporting.
 * [Back up and recover](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery) covers the database, objects, configuration and the first sign-in after restore.
 * [Verify and update a release](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release) explains artifact provenance, the archive switch and recovery of a specific release pair.
+
+For custom clients and proxies, see [Client and API integration](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-and-API-Integration).
 
 For the app itself, see the [Desktop wiki](https://github.com/Concord-Voice/Desktop/wiki) or [Mobile wiki](https://github.com/Concord-Voice/Mobile/wiki).

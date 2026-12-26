@@ -11,7 +11,7 @@ These examples use [Self-Hosted v0.6.0](https://github.com/Concord-Voice/Self-Ho
 | Can a group DM include 25 people? | The v0.6.0 limit is 10, including the creator. Check [group size and uploads](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads). |
 | Can people list a community or choose a custom invite? | Check the directory and invite flags below, then the member’s [permissions and server settings](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Invites-and-Link-Previews). |
 | Why is a call missing from DM history while it is live? | This server release lacks [live DM call events](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing#a-dm-shows-the-result-only-after-the-call-ends). Check audio separately. |
-| Where is the inactive-member preview? | It requires newer [Desktop](https://github.com/Concord-Voice/Desktop/pull/569) and [server](https://github.com/Concord-Voice/Self-Hosted/pull/863) changes. See [moderation](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation). |
+| Where is the inactive-member preview? | It requires newer [Desktop](https://github.com/Concord-Voice/Desktop/pull/569) and [server](https://github.com/Concord-Voice/Self-Hosted/pull/863) changes. Check [activity dates and pruning permissions](https://github.com/Concord-Voice/Self-Hosted/wiki/Member-Activity-and-Pruning). |
 
 ## Read what this instance advertises
 
@@ -22,12 +22,14 @@ curl --fail --silent --show-error https://api.example.org/api/v1/client/config
 curl --fail --silent --show-error https://api.example.org/api/v1/server/capabilities
 ```
 
-The first endpoint supplies runtime client configuration. The second describes the server type, sign-in methods and available features. Expect `server.instanceType` to read `self-hosted`. If the server reports `dev` for its version, check the actual build identity. That field defaults to `dev` when the operator has not set `SERVER_VERSION`.
+In [client configuration](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/clientconfig/handlers.go), check `mediaPlaneUrl` and the advertised `turn.host` and `turn.realm` against the [voice setup](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks). Also check `minVersion` and `featureFlags.gifsEnabled`.
+
+The capabilities response describes the server type, sign-in methods and available features. Expect `server.instanceType` to read `self-hosted`. If the server reports `dev` for its version, check the actual build identity. That field defaults to `dev` when the operator has not set `SERVER_VERSION`.
 
 | What the user wants | What a self-hosted instance supplies | What the operator checks |
 | --- | --- | --- |
 | Register with email and password | Password registration requires email verification. | Register a test account and complete verification through your SMTP service. |
-| Add multifactor authentication | TOTP and configured security keys appear in `auth.mfaMethods`. Phone delivery is optional. | Check `auth.phoneMfa` separately, then account eligibility and the [sign-in settings](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In). |
+| Add multifactor authentication | TOTP and configured security keys appear in `auth.mfaMethods`. Phone delivery is optional. | Check [`auth.phoneMfa`](https://github.com/Concord-Voice/Self-Hosted/wiki/Phone-Verification) separately, then account eligibility and the [sign-in settings](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In). |
 | Use an enterprise or social login | Google and Apple sign-in are disabled by self-hosted policy. The descriptor also reports LDAP and SAML unavailable. | Offer the supported sign-in methods for this instance. |
 | Use premium community features | The server grants the current self-hosted entitlement set. | Look for `features.entitlementMode` equal to `self-hosted-unlocked`. User roles still control what members may do. |
 | Upload a large attachment | The instance can set its own per-file limit. | Check `customizedSettings` for `attachmentMaxBytes` and `features.chunkedAttachmentUpload` for large transfers. |
@@ -37,6 +39,18 @@ The first endpoint supplies runtime client configuration. The second describes t
 | Use the GIF picker | The optional provider integration needs a configured Klipy key. | Check the configuration and the user-facing picker. A self-hosted entitlement does not create a provider account. |
 
 Community permissions, client support and instance capabilities are separate checks. For example, an instance can support voice while a member lacks permission to join a particular channel. [Community permissions and moderation](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation)
+
+Self-hosted communities do not need a subscription or boost purchase to unlock these features. Hosted billing and the Pilot update channel are separate services.
+
+### On servers built after v0.6.0
+
+Compare the deployed commit with the [server release guide](https://github.com/Concord-Voice/Self-Hosted/wiki/Server-Release-Guide). The [newer response](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/internal/servercapabilities/handlers.go) adds these checks.
+
+* `auth.passkeysSupported` reflects a configured WebAuthn relying party ID. Test the actual hostname and origin before relying on a passkey.
+* `auth.mfaRequiredAtSignup`, `auth.termsUrl` and `auth.privacyPolicyUrl` describe the [signup requirements and policy links](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets#settings-added-after-v060).
+* `features.memberManagement` equal to 1 indicates support for additional member data. Check the moderator’s permissions and the separate pruning switch before attempting a removal.
+
+For a custom client, check the [version declaration and WebSocket ticket](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-and-API-Integration) on each connection.
 
 ## Handle a client-version refusal
 

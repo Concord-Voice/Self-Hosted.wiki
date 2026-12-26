@@ -1,7 +1,7 @@
 Run the `concord-selfhost` wrapper from the installation root as the deployment user. The first-start steps below apply to [Self-Hosted v0.6.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.6.0).
 
-```bash
-./infrastructure/deploy/concord-selfhost <verb>
+```sh
+./infrastructure/deploy/concord-selfhost status
 ```
 
 | Verb | What it does |
@@ -30,13 +30,24 @@ From the verified installation root, run `./infrastructure/deploy/install-selfho
 9. As the deployment user, run `./infrastructure/deploy/concord-selfhost up`.
 10. Run `./infrastructure/deploy/concord-selfhost health`.
 
-The migration container uses the database owner account. The control plane uses a separate account for normal requests. Back up `/etc/concord-db/secrets` separately. If an existing database loses those files, recover the originals. A new password will fail against the existing database. [Database setup](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-quickstart.md#fresh-installation)
+The wrapper runs `control-plane-migrate` once with the database owner account before starting the control plane. The migration job should exit successfully. You will not see it among the long-running services. The control plane uses a separate account for normal requests. Back up `/etc/concord-db/secrets` separately. If an existing database loses those files, recover the originals. A new password will fail against the existing database. [Database setup](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-quickstart.md#fresh-installation)
 
 Use `status --json` for container state and `health --json` for named checks. Look for the storage model, published ports, proxy gateway and local coturn TLS checks. Check connection and relay behavior from outside your network. [Machine-readable output](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-machine-output.md)
 
 After local health passes, [test from two devices](https://github.com/Concord-Voice/Self-Hosted/wiki/First-Server-Rehearsal#verify-the-first-users). Use separate accounts on the same instance. Confirm that the second person can read a new message and open its attachment. Check audio in both directions. If only one client fails, check [client compatibility](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features).
 
 The optional Host Agent exposes selected wrapper commands through the Admin Console. It requires separate administrator enrollment and authorization for host changes. Avoid running a manual command while the console runs a write job. [Host Agent](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-host-agent.md) · [Backups and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery)
+
+## Recover from an incomplete start
+
+Use this procedure only when `up` stopped before the media plane finished starting. Check that the service is stopped or restarting. A second `up` or `stop` can report **media-plane lacks its exact retired association** or **media-plane has no retirement route**.
+
+1. Record the first startup error. Coordinate downtime because the next step stops the entire stack.
+2. From the same installation root, run `./infrastructure/deploy/concord-selfhost down`. This keeps the named volumes. Leave the voice checks in place.
+3. Correct the original error. For a port conflict, verify both UDP reservations from step 7 above. Keep the host's other reservations.
+4. Run `./infrastructure/deploy/concord-selfhost up`. Recheck status and health. Complete the [voice and TURN checks](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks) from another network.
+
+[Startup recovery in v0.6.0](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-quickstart.md#if-a-start-fails-partway)
 
 ## Stop for maintenance
 

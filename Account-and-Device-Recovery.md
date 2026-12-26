@@ -25,6 +25,12 @@ These steps describe Desktop v0.6.3. Keep the same server connection throughout 
 
 A successful password reset revokes the previous sessions. If Desktop reports that the recovery context changed, return to the correct account and request a new code.
 
+### If a phone check is still required
+
+In **Hardened Mode**, you must verify both email and phone during recovery. The server can also require an authenticator app or security key. If delivery stops, disabling phone verification on the server leaves those requirements in place.
+
+If you still know your password, try another enrolled sign-in method. Once signed in, check your phone settings. [Phone verification for operators](https://github.com/Concord-Voice/Self-Hosted/wiki/Phone-Verification) explains how to check delivery and restore service.
+
 ## Compare the two devices
 
 You need two compatible clients and an existing trusted device for the same account. In Desktop v0.6.3, **Designate This Device** does not enroll a device. A device that can sign in is not necessarily a trusted recovery device.
@@ -49,7 +55,7 @@ If no request appears, check the instance, the account, the device list and the 
 
 * **No email arrives.** Test delivery to a controlled mailbox. Check the SMTP sender, relay credentials and provider status. Keep passwords, codes, recovery keys and reset links out of tickets.
 * **The app requests an update during a password change.** Update Desktop before you retry **Settings → Security → Change Password**. The server can refuse an older client to preserve encrypted link preview settings.
-* **Only one group conversation fails.** Check current membership first. Desktop checks membership before it shares a pending key. On compatible servers, Desktop can rotate the group key when a member has no public key. A failed lookup can still stop rotation. **Rotate Encryption Key** requires the current key and cannot restore lost history.
+* **Only one group conversation fails.** Check current membership first. Desktop checks membership before it shares a pending key. See [group key rotation](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-and-Device-Recovery#if-one-group-loses-access-after-a-departure).
 * **Old messages fail across conversations.** Check whether recovery retained the original account key. The operator cannot reconstruct it from stored ciphertext.
 * **After a host restore.** Expect a fresh sign-in. A backup can restore older passwords, registered security keys and trusted-device settings. Reapply known security changes before you reopen access.
 
@@ -57,15 +63,40 @@ If no request appears, check the instance, the account, the device list and the 
 
 Save important drafts before you sign out or upgrade. Desktop v0.6.3 encrypts saved drafts on the device. It discards older plaintext drafts when it loads stored drafts. Signing out clears local drafts. A server restore cannot recover them.
 
+## If one group loses access after a departure
+
+On compatible servers, Desktop can rotate the group key when a member has no public key. A failed lookup can still stop rotation. **Rotate Encryption Key** requires the current key.
+
+On Self-Hosted v0.6.0, only the group creator or a group administrator can start a manual key rotation. The group shares a limit of ten successful manual rotations per 24 hours. If the app cannot retrieve the current key, retry after the connection recovers. Repeated rotations cannot restore missing history.
+
+If the last holder of the newest key leaves, v0.6.0 can leave a group unable to send messages. [A later server change](https://github.com/Concord-Voice/Self-Hosted/pull/823) lets a remaining participant establish the next key. This restores the path for new messages. It does not recover old keys.
+
 ## If the account says erasure is in progress
 
-**Settings → Account → Danger Zone → Erase account** opens the deletion process. If the server accepts the request for background processing, Desktop signs you out. The sign-in notice confirms that erasure is in progress. You can no longer sign in. A password reset cannot cancel this operation.
+**Erasure is irreversible.** Transfer ownership first if a community should continue. **Settings → Account → Danger Zone → Erase account** opens the deletion process. Review every listed server that has other members. If the account email is unverified, the server requires confirmation by email.
+
+The Self-Hosted v0.6.0 erasure endpoint can return two different results after confirmation.
+
+| Response | Meaning |
+| --- | --- |
+| `204` | The server completed the erasure during the request. |
+| `202` with `erasure_in_progress` | The server disabled the account and queued the remaining work. Desktop signs you out. The account can no longer sign in. |
+
+A password reset cannot cancel the job. While the job runs, servers that the account still owns refuse new members. Check the response status before you treat a queued erasure as complete.
+
+## Server changes after v0.6.0
+
+* The [Recovery Circle setup pause](https://github.com/Concord-Voice/Self-Hosted/pull/817) also applies on the server. It returns `503` with `recovery_circle_paused` for setup or replacement. The API still permits reading and deleting a saved configuration.
+* [Recovery polling](https://github.com/Concord-Voice/Self-Hosted/pull/855) requires the bearer token in the authorization header. Update integrations that put a recovery token in the URL.
+* [Queued erasure](https://github.com/Concord-Voice/Self-Hosted/pull/845) consumes the email confirmation when the server accepts the job. Do not reuse the link.
 
 ## Sources
 
 * [Desktop recovery flow](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Auth/AccountRecovery.tsx) · [Key reset warning](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Auth/KeyRecoveryPrompt.tsx)
 * [Recovery settings and trusted devices](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/MFATierSelector.tsx#L1287-L1426) · [Trusted-device recovery](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/design/trusted-device-recovery.md)
 * [Password change checks](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/users/handlers.go#L2377-L2397) · [Account erasure](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/AccountErasureSection.tsx)
+* [Server erasure responses](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/privacy/handler.go#L282-L304) · [Joins during erasure](https://github.com/Concord-Voice/Self-Hosted/pull/715)
+* [Group rotation rules](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/channels/dm_rotation.go)
 * [Membership checks](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/services/e2ee/pendingKeyMembership.ts) · [Group key rotation](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/services/e2ee/e2eeService.ts#L2158-L2239)
 * [Draft storage](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/stores/chat/draftMessageStore.ts) · [Session reset](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/services/system/resetService.ts)
 * [How it works](https://github.com/Concord-Voice/Self-Hosted/wiki/How-It-Works) · [Server threat model](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/threat-model.md)

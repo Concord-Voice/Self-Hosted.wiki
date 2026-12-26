@@ -1,28 +1,30 @@
-These examples use the certificate helper in the current source tree. Every Concord Voice server needs a certificate. The installer asks which mode you want, and `infrastructure/deploy/provision-cert.sh` does the work.
+The [Self-Hosted v0.6.0 installer](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/install-selfhost.sh) asks for a certificate mode. It prints a separate command for the host administrator. Run that command from the verified installation root before you install the nginx site.
 
-| Mode | Use when | Renewal |
+| Mode | Use it when | Renewal |
 | --- | --- | --- |
-| **letsencrypt** (recommended) | You have a public domain and the host is reachable from the internet | Automatic |
-| **import** | You already have a certificate, for example from a company CA | You re-import before it expires |
-| **local** | A trusted home lab or LAN with no public domain | You re-run it before it expires |
+| `letsencrypt` | You control a public domain and can serve the ACME challenge. | Certbot schedules renewal. Verify the deploy hook. |
+| `import` | You have a certificate and matching private key. | Import a new pair before expiry. |
+| `local` | You need a self-signed certificate for a trusted lab. | Run the helper again before expiry. |
 
 ## Let's Encrypt
+
+Point the base domain and its `api`, `media` and `turn` names at the host. Make sure nginx can serve the challenge from `/var/www/html` on TCP 80 for each name. Replace the example domain and contact address.
 
 ```bash
 sudo infrastructure/deploy/provision-cert.sh letsencrypt \
   --domain example.com --email ops@example.com
 ```
 
-Point DNS for the base domain and its `api`, `media` and `turn` names at the host. Open TCP 80 and 443. Substitute your own domain and contact address.
+The helper installs a Certbot deploy hook for this domain's certificate directory. The hook ignores other certificates on the same host. If the helper reports a managed upload hook, stop and check which deployment owns it.
 
 ## Import
 
 ```bash
 sudo infrastructure/deploy/provision-cert.sh import \
-  --cert /path/cert.pem --key /path/key.pem --host example.com
+  --cert /path/fullchain.pem --key /path/privkey.pem --host example.com
 ```
 
-The certificate must cover the base name and the `api.`, `media.`, and `turn.` names. A base name plus a `*.example.com` wildcard covers all four. The tool checks the pair and its dates before it installs anything.
+Supply the full chain and the matching key. The helper checks the validity dates and the DNS names in the certificate's subject alternative names. Include `example.com`, `api.example.com`, `media.example.com` and `turn.example.com`. A wildcard such as `*.example.com` covers the three service names. Include the base name separately.
 
 ## Local (self-signed)
 
@@ -30,26 +32,52 @@ The certificate must cover the base name and the `api.`, `media.`, and `turn.` n
 sudo infrastructure/deploy/provision-cert.sh local --host homelab.lan --ip 10.0.0.5
 ```
 
-A self-signed certificate gives no protection against someone in the middle of an untrusted network. Use it only on a network you trust.
-Desktop uses Chromium certificate validation. **Trust This Server** approves a connection to the displayed address. It cannot make an expired certificate, an unknown issuer or a hostname mismatch valid. For a private CA, confirm that the member’s operating system trusts it. Check client trust separately from the local coturn TLS check. [Desktop connection steps](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In#connect-to-the-right-instance) · [Desktop TLS modes](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/docs/self-hosted-client.md#tls-modes)
+Use this mode only for a trusted lab. Desktop checks certificates through Chromium. **Trust This Server** approves the connection address. It cannot override an unknown issuer, an expired certificate or a hostname mismatch.
 
-The full reference is [docs/runbooks/self-hosted-tls.md](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/self-hosted-tls.md).
+For a private CA, check trust on each client. Test the [Desktop connection](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In#connect-to-the-right-instance) before you invite members. [Desktop TLS modes](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/docs/self-hosted-client.md#tls-modes)
 
 ## Check delivery after issuance or import
 
-The source pair lives at `/etc/letsencrypt/live/<domain>/fullchain.pem` and `privkey.pem`. The copy hook delivers a separate pair to the directory that coturn mounts. The source private key is root-only. The delivered key has mode `0400` for coturn's runtime identity. Preserve those permissions.
+The source pair lives under `/etc/letsencrypt/live/<domain>/`. The hook copies it to `/opt/concord/certs/coturn/`. Keep the source key root-only (`0600`) and the coturn key readable only by its runtime identity (`0400`).
 
-1. Run the certificate helper command that the wizard printed for your domain.
-2. Check its result before installing the generated nginx site. Correct a missing, mismatched or expired pair at its source.
-3. Test the rendered site with `sudo nginx -t`. Reload nginx after the test passes.
-4. Start the stack with the wrapper. Run `./infrastructure/deploy/concord-selfhost health --json`.
-5. Look for a successful `coturn_tls` check. It opens a local TLS connection on TCP 5349 and compares the served leaf to the selected certificate.
-6. Connect from a normal client on a separate network. Check the hostname, chain and trust on that client.
+1. Confirm that the helper reports `Certificate source and coturn delivery complete.`
+2. Install the rendered nginx site. Run `sudo nginx -t` before you reload nginx.
+3. Complete the remaining [first-start steps](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server#first-start-on-a-disposable-test-host).
+4. Run `./infrastructure/deploy/concord-selfhost health` as the deployment user.
+5. Confirm that coturn serves the selected certificate. Then run the [external voice and TURN checks](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks).
+
+The local check connects to `127.0.0.1:5349`. It checks the configured base domain and compares the served certificate with the first certificate in coturn's copy. It trusts that copy directly. Check `turn.<domain>` separately from an external client that uses its normal trust store.
+
+## Read the TLS report
+
+The v0.6.0 nginx templates require TLS 1.3 for HTTPS on TCP 443. The coturn configuration requires TLS 1.3 for TURN over TLS on TCP 5349. A TLS 1.2-only client cannot use those listeners. Check the active configuration after an upgrade. Replacing the archive alone does not replace the nginx site.
+
+A successful local check can print a line like this example.
+
+```text
+self-host coturn TLS ready (tls=TLSv1.3 key_exchange=unavailable pqc=unavailable)
+```
+
+| `pqc` | What this connection showed |
+| --- | --- |
+| `hybrid` | The check recognized a hybrid post-quantum key exchange. |
+| `classical` | The check recognized a classical group. |
+| `unknown` | The TLS library reported a group that the helper could not classify. |
+| `unavailable` | The local runtime could not report the group. TLS 1.3 and the certificate check can still pass. |
+
+The result describes one connection to coturn. Other clients and nginx can negotiate different groups. With `health --json`, the readable line goes to standard error. The JSON contains a `coturn_tls` check with an `ok` value.
 
 ## Recover a failed delivery or renewal
 
-If the source pair is valid but relay delivery fails, use the retry command printed by the helper. It retries the copy from the selected lineage. Preserve the existing source pair and application environment. Rerunning the fresh installer cannot repair a failed copy.
+* **Missing or invalid source pair.** Correct the inputs and repeat the certificate command. Use Certbot for a Certbot-managed directory.
+* **Valid source, failed delivery.** Use the copy command that the helper printed. Keep the existing certificate and application secrets. For `local` and `import`, preserve the protected previous generation until you verify recovery.
+* **Missing or invalid Certbot hook.** Run the supplied `letsencrypt` command again with the original domain and email. Never install the generic copy script as a global renewal hook.
+* **Handshake refused or leaf mismatch.** Check the hostname, dates, TLS version and coturn logs. Repeat local health and external verification after you correct the cause.
 
-If a Let's Encrypt renewal hook is missing or invalid, rerun the shipped Let's Encrypt provisioner with the original domain and email. It restores the binding to that lineage. On an active server, verify both the renewed certificate at nginx and the leaf that coturn serves. A running renewal timer proves only that a timer exists.
+### An archive changes the coturn image
 
-For imported or local certificates, schedule manual replacement before expiry. The helper validates the candidate pair before switching generations. On a delivery failure, it attempts to restore and verify the prior source. Preserve the private retained generations until recovery completes. [TLS recovery details](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/self-hosted-tls.md#completion-and-recovery)
+Follow the [archive maintenance procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#prepare-the-maintenance-window) if you use Certbot and the accepted coturn image changes. Pause the actual renewal scheduler, wait for any renewal to finish and retain the existing executable hook. Stop if a lock or verification fails.
+
+With the target coturn running, the [switch procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#switch-the-install) uses `provision-cert.sh renewal-hook` to replace the hook and deliver the existing certificate. It uses the existing Certbot directory without contacting the certificate authority. Restore the previous scheduler state only after you verify the updated installation or recover the previous release.
+
+[Certificate runbook](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/self-hosted-tls.md) · [TLS checks](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/selfhost-tls.py) · [Update and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release)

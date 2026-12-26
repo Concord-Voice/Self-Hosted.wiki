@@ -11,11 +11,27 @@ Start at the official [Self-Hosted Releases](https://github.com/Concord-Voice/Se
 | `SHA256SUMS` | Covers the archive and manifest. Its own provenance needs verification too. |
 | `concord-selfhost-v<version>.cdx.json` | The current pipeline includes this CycloneDX dependency inventory. Its npm and Go coverage has defined limits. The published v0.3.0 asset set predates this four-file contract. |
 
+Choose the [server release and upgrade path](https://github.com/Concord-Voice/Self-Hosted/wiki/Server-Release-Guide). Use the release assets above. GitHub’s automatic source archives omit the release inventory.
+
 ## Verify a candidate before extraction
 
 Use a verification machine with Git, the GitHub CLI, Python 3 and jq. Work in a separate private directory for each version. Get the full tagged commit and official build attempt URL from the release record. Verify each asset present in the selected release contract.
 
-For a current four-file candidate, run this from its asset directory in Bash. Set `tag`, `source_sha` and `build_invocation` from the release record. Include the full `/attempts/<number>` suffix in the build URL.
+For [v0.6.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.6.0), start in an empty private directory. Sign in to GitHub CLI and use Bash. These values identify the [official build](https://github.com/Concord-Voice/Self-Hosted/actions/runs/51309164648/attempts/1). The separate [acceptance run](https://github.com/Concord-Voice/Self-Hosted/actions/runs/51309501297) tested its output.
+
+```bash
+set -euo pipefail
+umask 077
+repo=Concord-Voice/Self-Hosted
+tag=v0.6.0
+source_sha=5eefd3bf4045c4cca03857f94678a71d76f77b54
+build_invocation=https://github.com/Concord-Voice/Self-Hosted/actions/runs/51309164648/attempts/1
+gh release download "$tag" --repo "$repo" \
+  --pattern concord-selfhost-0.6.0.tar.gz --pattern selfhost-manifest.json \
+  --pattern SHA256SUMS --pattern concord-selfhost-v0.6.0.cdx.json
+```
+
+Run the checks below in the same shell. For another four-file release, use its own assets, tag, source commit and build attempt. Include the full `/attempts/<number>` suffix.
 
 ```bash
 set -euo pipefail
@@ -37,11 +53,13 @@ Use an independently trusted Self-Hosted checkout for the inventory verifier. Se
 
 ```bash
 source_tree=$(mktemp -d)
-git -C "$trusted_checkout" archive "$source_sha" | tar -xf - -C "$source_tree"
+git -C "$trusted_checkout" archive --format=tar "$source_sha" | tar -xf - -C "$source_tree"
 python3 "$trusted_checkout/scripts/release/selfhost-bundle.py" verify \
   --public-tree "$source_tree" --archive "$archive" \
   --manifest selfhost-manifest.json --sums SHA256SUMS
 ```
+
+For v0.6.0, compare the archive SHA-256 with `c7c01dedad0cda77f752dd20c03fcc1ae80e0f088744e2399381cc91859ec19d`. Use `sha256sum "$archive"` on Linux. [Published build details](https://github.com/Concord-Voice/Self-Hosted/blob/1e4224f73123c30758c54541954b072147e7e019/docs/runbooks/selfhost-quickstart.md)
 
 The verifier checks packaged paths, modes and bytes against the source tree. Keep the tagged commit, archive digest and build identity together. Stop if any file fails verification. [Release build and SBOM](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-release.md)
 
@@ -51,7 +69,7 @@ The verifier checks packaged paths, modes and bytes against the source tree. Kee
 | --- | --- |
 | Desktop versions | [Update clients](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) older than 0.4.4 first. They cannot send channel or conversation encryption keys on this server release. Check any higher [minimum client version](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features) you set. |
 | Attachment size | Use the release’s `docker-compose.yml` with its images. The old file passes `26214400`, which now limits files to 25 MiB. Leave `UPLOAD_MAX_SIZE` unset for 1 GiB or set a whole number of bytes from `1048576` to `4294967296`. Other values prevent startup. |
-| Database roles | If the update crosses migrations 000229 and 000230, plan for a root command before startup. Keep a matching database backup and NATS volume copy from the prior release. |
+| Database roles | v0.5.0 already has separate runtime and owner roles. Keep the existing owner files and runtime password. The one-time transition applies when you cross migrations 000229 and 000230. |
 
 Read the [v0.6.0 update notes](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-quickstart.md#updating). Check [Desktop file limits](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads).
 
@@ -59,11 +77,13 @@ Read the [v0.6.0 update notes](https://github.com/Concord-Voice/Self-Hosted/blob
 
 Use a disposable installation with real test records and at least one stored file. Select an exact prior and target version. Check that the release guide covers their schema and configuration changes. The basic archive procedure covers its documented installation profile. An optional Host Agent or account-key authority needs its own reviewed update and recovery path.
 
+If you use Certbot, check whether the coturn image changes. If it does, [prepare the renewal hook](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#prepare-the-maintenance-window) before the switch. Pause renewals and preserve the prior hook. Follow the release procedure to verify delivery before resuming renewals.
+
 1. Verify both versions. Preserve both archives and the prior configuration on protected storage.
 2. Record the physical installation path, Compose project, named volumes, active vhost, certificate setup and baseline health.
 3. Stage the target privately on the same filesystem. Prepare the target's root environment and reviewed vhost. Keep the prior files intact.
 4. Suspend writes and scheduled changes. [Capture the prior recovery set](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery#prepare-for-a-new-host-or-a-rollback) before you switch versions.
-5. Follow the [archive switch procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#switch-the-install) up to the directory swap. Preserve the named volumes. Move the verified target to the original installation path.
+5. Follow the [archive switch procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#switch-the-install) up to the directory swap. Preserve the named volumes. From outside both trees, move the verified target to the original installation path.
 6. If you cross the database role migrations, run `sudo ./infrastructure/deploy/selfhost-db-roles.sh init-secrets` from the new installation root. Protect the original environment copy it creates until the rollback window closes. Keep `/etc/concord-db/secrets` for the life of the installation.
 7. Validate any changed nginx site before reloading it. As the deployment user, run the target wrapper’s `up`, `status --json` and `health --json` from the original path.
 8. Verify the project, volumes and external access. Open the original test message and attachment.
@@ -73,11 +93,18 @@ Starting the target inside its versioned staging directory can select a differen
 
 ## Rehearse recovery too
 
-Stop writes on the target. A rollback discards changes made since the recovery point. If you crossed the database role migrations, keep the target files in place. Follow the [role rollback procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-backup-restore.md#roll-back) first. Its rollback command empties the database. Verify the prior archive, configuration and stopped NATS copy first.
+### From v0.5.0 to v0.6.0
 
-Use the prior release’s restore procedure with its matching backup and broker state. Restore the original installation path and vhost. Sign in again and repeat the readback and external connection checks.
+The [upgrade report](https://github.com/Concord-Voice/Self-Hosted/actions/runs/51309501297/artifacts/17656016359) confirms backup, archive switch, data retention and a repeat start. It contains no rollback result. Both releases already use separate database roles. The [test skips that rollback](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/tests/selfhost-acceptance.py#L2962-L2966) for this pair. Do not run `db-roles-rollback` to return to v0.5.0.
 
-A database restore can leave objects introduced by newer migrations. Test the actual schema changes for this release pair. A previous binary starting once does not establish that it can operate on the recovered data. Keep the service closed if recovery fails. [Backups and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery) · [Detailed archive switch and recovery](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md)
+1. Stop writes and close ingress. Preserve the target data separately if anyone wrote to it after the backup.
+2. Follow [recovery after schema changes](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#migration-bearing-recovery). Prepare the verified prior release with a fresh database and the matching roles.
+3. Recover the matching NATS volume, objects, certificates and host configuration. Use the [prior release’s restore procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.5.0/docs/runbooks/selfhost-backup-restore.md#restore) with its own backup.
+4. Verify the prior schema, health and external access. Sign in again and repeat the message, file and call tests.
+
+### From v0.4.0 to v0.5.0
+
+The [v0.4.0 to v0.5.0 test](https://github.com/Concord-Voice/Self-Hosted/actions/runs/50383033329/artifacts/17269236574) includes a rollback to v0.4.0. That pair crosses the database role change. Its [role rollback procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.5.0/docs/runbooks/selfhost-backup-restore.md#roll-back) empties the database. Verify the prior recovery set before you start. Keep the newer release files until the procedure tells you to switch.
 
 The `concord-selfhost update --to TAG` command requires a Git checkout and a trusted signed tag. The v0.6.0 signer list has no keys, so that updater stays disabled. Use the verified archive procedure. [Git updater requirements](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-backup-restore.md#updating-to-a-release-tag)
 

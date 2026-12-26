@@ -1,4 +1,4 @@
-To check the installed app, open **Settings → About & Updates**. Expand **Client Info** and read **App Version**. Updating the server does not install Desktop on a member’s computer.
+To check the installed app, open **Settings → About & Updates**. Expand **Client Info** and read **App Version**. Updating the server does not install Desktop on a member’s computer. For a server upgrade, check the [server release guide](https://github.com/Concord-Voice/Self-Hosted/wiki/Server-Release-Guide) for the minimum supported Desktop version.
 
 ## Install an update
 
@@ -21,7 +21,7 @@ Expand **Update Settings** under **About & Updates**. In Desktop v0.6.3, **Updat
 | --- | --- |
 | **Stable** | The app uses its built-in interface. You can choose whether it updates automatically at startup. |
 | **Pre-Release** | Startup updates are mandatory. Desktop still uses the built-in interface for a self-hosted server. The nightly interface applies to the hosted service. |
-| **Pilot** | Unavailable on self-hosted connections. A community role or server entitlement cannot enable it. |
+| **Pilot** | Unavailable on self-hosted connections. The [Pilot feed](https://github.com/Concord-Voice/Self-Hosted/pull/809) requires the hosted service. A community role cannot enable it. |
 
 An interface refresh and an app update are separate operations. If you see **Load latest UI**, that action does not install a new Desktop version.
 

@@ -10,7 +10,7 @@ If you lose the host tonight, which files let your users sign in and open an old
 | External objects | In BYO S3 mode, arrange backup and recovery with your storage provider. | The wrapper omits external bucket contents. |
 | Recovery materials for the optional account-key authority | Separate authority database, credentials, signing keys and recovery keys. | The ordinary stack archive excludes the authority database. Follow the authority's separate custody procedure if you initialize it. |
 | NATS JetStream | Copy the stopped NATS volume separately during the same maintenance window. | The database can require the original voice command stream and its ownership records. |
-| Database roles and owner files | Record the cluster roles and their attributes. On v0.6.0, protect a separate copy of `/etc/concord-db/secrets`. | The database dump excludes cluster roles. The application archive excludes these owner files. |
+| Database roles and owner files | Record the cluster roles and their attributes. On v0.5.0 and v0.6.0, protect a separate copy of `/etc/concord-db/secrets`. | The database dump excludes cluster roles. The application archive excludes these owner files. |
 | TLS and host setup | Keep separate copies. | The stack archive covers neither the host web server nor the certificate private keys. |
 
 Use `./infrastructure/deploy/concord-selfhost backup --json` on an existing test installation to make the application archive. Treat that archive as a credential. Keep an encrypted copy off the host. Protect it with access controls independent of the host you plan to recover.
@@ -38,7 +38,13 @@ If the database requires its original broker state, an empty broker cannot repla
 
 The wrapper checks the archive manifest, checksums, release, storage mode and environment before replacing data. For a v0.6.0 backup, all environment values except `JWT_SECRET` must match. To use an older backup, return to its release first. If restore stops midway, follow the documented recovery step for that failure. Some failures leave the application stopped until authorization cleanup completes. [Restore procedure and failure handling](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-backup-restore.md)
 
-The updater for a Git checkout and the archive update procedure have different prerequisites. Use the procedure for your installation and release pair. [Archive update and recovery](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-archive-update.md)
+## Before you return to an older release
+
+The [v0.6.0 upgrade test](https://github.com/Concord-Voice/Self-Hosted/actions/runs/51309501297/artifacts/17656016359) took a v0.5.0 backup. Its checks stop short of restoring that backup. [Rehearse the return to v0.5.0](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release#rehearse-recovery-too) on a separate host before relying on it.
+
+* **Returning to v0.5.0 from v0.6.0.** Prepare a fresh database with the prior roles. Restore the matching broker copy and companion files. An in-place import can leave newer tables behind. Both releases use separate database roles. The command `db-roles-rollback` empties the database and does not apply to this pair.
+* **Reversing the schema in place.** The server can refuse to undo [migration 000259](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/migrations/000259_independent_email_phone_mfa.down.sql). Check for paired email and phone settings, nonzero revisions or saved sign-in preferences. Disabling pairing alone leaves its revision. Keep the compatible server in place if that check fails.
+* **Testing later source changes.** A development build can change data that a downgrade cannot recreate. [Migration 000268](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/migrations/000268_dedupe_friendships_and_personal_threads.down.sql) cannot restore duplicate friendships or personal thread flags. This change reached `main` after v0.6.0. Use disposable data for source trials.
 
 ## Make a backup you can locate again
 
@@ -57,8 +63,10 @@ For a rehearsal, create the backup from an isolated installation with disposable
 3. Preserve separate provider and authority backups where applicable.
 4. On the isolated destination, check the exact release, environment and storage mode before restoring.
 5. Check that the deployment user owns `infrastructure/deploy`. The wrapper uses that account to restart the stack.
-6. On v0.6.0, run `sudo ./infrastructure/deploy/concord-selfhost restore PATH_TO_ARCHIVE --confirm` from the installation root. This replaces data on the destination.
+6. On [v0.5.0](https://github.com/Concord-Voice/Self-Hosted/blob/v0.5.0/docs/runbooks/selfhost-backup-restore.md#restore) and v0.6.0, run `sudo ./infrastructure/deploy/concord-selfhost restore PATH_TO_ARCHIVE --confirm` from the installation root. This replaces data on the destination.
 7. After the restart and health check pass, sign in again. Open the original message and file.
 8. [Test two accounts](https://github.com/Concord-Voice/Self-Hosted/wiki/First-Server-Rehearsal#verify-the-first-users) with a new encrypted message, attachment and call. Record each result separately.
 
-If database restore or session cleanup fails, leave the application stopped. Fix the reported stage before retrying the restore. If bundled object replacement fails, the database may already contain the restored rows. Fix storage and retry the same archive. Avoid opening the application against mismatched data. [Failure stages](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-backup-restore.md#when-restore-fails-partway)
+If database restore or session cleanup fails, leave the application stopped. Fix the reported stage and retry the restore before running `up`. If bundled object replacement fails, the database already contains the restored rows. Fix storage and retry the same archive. If Compose teardown fails, check the remaining services. Correct the failure and repeat the restore before startup.
+
+[Failure stages](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-backup-restore.md#when-restore-fails-partway)

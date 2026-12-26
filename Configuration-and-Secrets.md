@@ -71,6 +71,8 @@ The installer starts `TRUSTED_PROXY_CIDRS` and `TRUSTED_PROXIES` at an exact loo
 
 Verify mail delivery with a test account and an inbox you control. A successful process start does not test mail delivery. For credential rotation, issue a replacement with the provider first. Update the protected configuration, reload the consuming service, and verify delivery before revoking the old credential. Apply the same sequence to an enabled feedback integration.
 
+Before enabling feedback, decide who will review and remove uploaded images. Anyone with a working screenshot link can open it, even if the issue is private. The v0.6.0 installer uses a token. The [newer GitHub App integration](https://github.com/Concord-Voice/Self-Hosted/wiki/Feedback-and-Screenshots) needs separate configuration.
+
 ## Storage
 
 | Installer answer | Runtime setting | Source and use |
@@ -104,11 +106,18 @@ On a fresh v0.6.0 installation, complete the printed database setup before the f
 | `POSTGRES_PASSWORD` | A marker after setup. The owner password lives in protected files under `/etc/concord-db/secrets`. | Preserve the files in your host backup. The migration service needs the existing database owner password. |
 | `REDIS_PASSWORD` | Redis requires the password. The application planes receive it in `REDIS_URL`. | Coordinate the Redis password with both application planes. Redis holds active session and presence state. |
 | `JWT_SECRET` | The control plane signs tokens. Both application planes validate tokens. | A signing key change invalidates existing signatures. Restore generates a fresh key and clears old authorization state. Users sign in again. |
-| `MFA_ENCRYPTION_KEY` | The control plane encrypts stored TOTP seeds for multifactor authentication. | Losing the key can make enrolled seeds unreadable. Preserve it with the database backup. |
+| `MFA_ENCRYPTION_KEY` | The control plane encrypts authenticator seeds and phone factors. | Losing the key can make enrolled factors unreadable. Preserve it with the database backup. |
 | `TURN_SECRET` | The control plane issues time-limited relay credentials. Coturn checks them with the shared secret. | Change both consumers together. Existing relay credentials can fail after a change. Test a relayed call. |
 | `MINIO_ROOT_PASSWORD` | The bundled object store and its control-plane client share this credential. | Change the server and client together. Test upload, download and deletion with a test account. |
 
-MFA key rotation uses `MFA_ENCRYPTION_KEY_VERSION` (default 1) and `MFA_ENCRYPTION_KEYS_RETIRED` for old decrypt-only keys. Keep the prior key available while stored seeds still use it. The rekey tool can count pending rows and re-encrypt them under the active version. Keep the keys needed by each retained backup. [MFA rekey tool](https://github.com/Concord-Voice/Self-Hosted/tree/main/services/control-plane/cmd/mfa-rekey)
+### Rotate the MFA encryption key
+
+1. Keep the current key and version with any backups that require them. The default `MFA_ENCRYPTION_KEY_VERSION` is 1.
+2. Stop services that can still write with the old key. Configure the new key and version together. Put old keys in `MFA_ENCRYPTION_KEYS_RETIRED` for decryption.
+3. Run [mfa-rekey](https://github.com/Concord-Voice/Self-Hosted/tree/v0.6.0/services/control-plane/cmd/mfa-rekey) for stored authenticator seeds and verified phone factors. A pending phone enrollment or replacement can still need an older key until the request finishes or expires.
+4. Keep that key available and repeat the check until the tool exits successfully. Test each method you support before retiring the key from the running service.
+
+[Phone factor rotation](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/phone-mfa.md) · [Phone verification](https://github.com/Concord-Voice/Self-Hosted/wiki/Phone-Verification)
 
 ## Service identity and feature settings
 
@@ -134,9 +143,21 @@ Desktop v0.6.3 corrects a [client configuration request](https://github.com/Conc
 
 ## Optional account-key authority
 
-The account-key authority has its own database and secret files. The root installer does not write those keys to `.env`. The optional `concord-selfhost authority init` ceremony creates protected database passwords, service keys and an offline recovery export. Store the two recovery keys on separate offline media. Keep the passphrase apart from both. Save the public anchors digest off the host.
+For standard v0.6.0 installations, leave all four `ACCOUNT_AUTHORITY_*` client settings unset. Empty values can still trigger a configuration error. The optional authority has a separate database and protected files. The standard Compose configuration does not connect the control plane to it.
 
-The wrapper checks delegation expiry after initialization. The ordinary application backup excludes the authority database. Initializing this overlay alone does not connect the control plane to it. [Authority overlay](https://github.com/Concord-Voice/Self-Hosted/blob/main/docker-compose.authority.yml) · [Ceremony and renewal](https://github.com/Concord-Voice/Self-Hosted/blob/main/infrastructure/deploy/selfhost-authority.sh)
+Run `authority init` only if the installation has no accounts. With existing accounts, `authority upgrade` prepares the service and leaves those accounts unenrolled. Check the [setup, backup and renewal instructions](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-Key-Authority) first.
+
+## Settings added after v0.6.0
+
+For a newer source build, check the [Compose mappings](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docker-compose.production.yml) and [signup settings](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/pkg/config/signup_mfa.go) for your version. Keep these runtime settings out of the installer answers file.
+
+| Setting | What to check |
+| --- | --- |
+| `REQUIRE_MFA_AT_SIGNUP` | Defaults to false on Self-Hosted. Before requiring a second factor, complete a test registration with a compatible client. Check `auth.mfaRequiredAtSignup`. |
+| `TERMS_URL`, `PRIVACY_POLICY_URL` | Supply public HTTPS links if you set them. Open the links advertised in `auth.termsUrl` and `auth.privacyPolicyUrl` as a new user. |
+| `PHONE_MFA_MOBILE_POLICY_URL` | Review the policy shown during [phone enrollment](https://github.com/Concord-Voice/Self-Hosted/wiki/Phone-Verification#changes-after-v060). It has its own setting. |
+
+Personal Activity History consent and [member activity dates](https://github.com/Concord-Voice/Self-Hosted/wiki/Member-Activity-and-Pruning) serve different purposes. Standard Compose does not pass the optional pruning switch. Turning on personal history does not enable pruning.
 
 ## Check the result
 

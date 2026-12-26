@@ -1,55 +1,71 @@
-Plan these items before you install. The operator guide for each verified release has the final word. These are the needs of the current source tree.
+Before you install [Self-Hosted v0.6.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.6.0), check that your provider or router can forward the required UDP ranges. A working HTTPS site alone tells you little about call quality or relay access.
 
 ## Host
 
-* Debian 12 or Ubuntu 24.04. The current installer checks these exact releases.
-* Docker Engine 29.8.2 or newer, and Docker Compose v2.33.1 or newer. The wrapper uses Compose gateway priority to identify the proxy.
-* Host nginx, Python 3 and logrotate. The installer also checks CPU, available storage and memory. Its basic thresholds are two CPUs, about 2 GiB of RAM and about 10 GiB of free storage. Leave room for builds, database growth, attachments and backups.
-* A fresh machine. The installer supports fresh installations only, and it refuses to overwrite an existing setup.
+* Start with a fresh Debian 12 or Ubuntu 24.04 machine. For an existing installation, use the [update guide](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release).
+* Install Docker Engine 29.8.2 or later and the Docker Compose plugin 2.33.1 or later. Give the deployment user access to Docker.
+* Prepare host nginx, Python 3 and logrotate. Allow at least two CPUs, about 2 GiB of memory and about 10 GiB of free storage. Leave extra space for builds, database growth, attachments and backups.
+
+From the verified installation root, run this read-only check as the deployment user.
+
+```sh
+./infrastructure/deploy/install-selfhost.sh --preflight-only --json
+```
+
+Expect exit status zero and `"ok":true`. The [installer](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/install-selfhost.sh) checks the OS, Docker and Compose, resources, logrotate and occupied ports. It checks TCP 8080, 3000, 3478 and 5349 plus the UDP ports below. Check ports 80 and 443 separately for nginx. Verify DNS, certificates and external reachability after setup.
 
 ## Network
 
-* An IPv4 address that callers can reach. Use a public IPv4 address for internet access. The basic coturn setup needs IPv4.
-* A domain name, with DNS A records that point at the host for the base name and the `api.`, `media.`, and `turn.` names.
+Use a lowercase base domain such as `example.com` in the installer. For a direct installation, point all four DNS A records at the host's reachable IPv4 address.
+
+| Name | What uses it |
+| --- | --- |
+| `example.com` | Base domain and certificate |
+| `api.example.com` | Sign-in, messages and WebSocket traffic |
+| `media.example.com` | Call signaling over HTTPS and Socket.IO |
+| `turn.example.com` | STUN and TURN, including the TLS listener |
+
+Set `PUBLIC_IP` to the IPv4 address callers can reach. The media server and coturn both advertise it. A private address can work for a LAN rehearsal. Internet callers need a routable address and the corresponding firewall and NAT rules. The basic installation does not support IPv6-only TURN.
 
 ## Firewall
 
-These are the application ports in the current Compose configuration. Plan separate, restricted management access for the host.
+Plan restricted management access separately. Check these application ports at the provider firewall, router and host.
 
 | Port | Protocol | Purpose |
 | --- | --- | --- |
-| 80, 443 | TCP | Web traffic and Let's Encrypt checks (nginx) |
-| 3478, 5349 | TCP | TURN relay |
-| 3478 | UDP | TURN relay |
-| 49152 to 49252 | UDP | TURN relay range |
-| 40000 to 41999 | UDP | Voice and video media |
+| 80 | TCP | nginx redirects and Let's Encrypt challenges |
+| 443 | TCP | HTTPS, WebSocket and call signaling |
+| 3478 | UDP and TCP | STUN and TURN requests |
+| 5349 | TCP | TURN over TLS |
+| 40000 to 41999 | UDP | Direct media between clients and the media server |
+| 49152 to 49252 | UDP | TURN relay traffic |
 
-PostgreSQL, Redis, and NATS do not listen on the host at all. The control plane (8080) and media plane (3000) listen on `127.0.0.1` only, behind nginx.
+Keep the API and media signaling ports on `127.0.0.1` only (`8080` and `3000`). PostgreSQL, Redis, NATS and bundled MinIO have no public host port. Check every address family that you publish.
 
-On IPv4, Docker publishes its ports ahead of UFW, so UFW alone does not block them. Allow the ports above in UFW anyway so IPv6 and UFW's own view stay correct.
+On IPv4, Docker processes published ports before UFW. Use the installer's host firewall instructions and check Docker's port bindings and upstream rules separately.
 
-Run the installer’s read-only checks on the candidate host before configuring it. A successful local check covers neither provider firewall rules nor router forwarding. [Installer source](https://github.com/Concord-Voice/Self-Hosted/blob/main/infrastructure/deploy/install-selfhost.sh)
+### Reserve the UDP ranges
 
-Before the first start, reserve UDP 40000–41999 and 49152–49252 for media and TURN on Linux. Preserve any other reservations. This prevents outgoing connections from taking a port the server needs. [Port reservation procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-quickstart.md#reserve-the-media-and-turn-ports)
+Before the first start, read `/proc/sys/net/ipv4/ip_local_reserved_ports`. Follow the [Linux reservation procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-quickstart.md#reserve-the-media-and-turn-ports). Include both ranges and all existing reservations in the same list. The setting replaces the previous list.
+
+Check the result again. Reservation keeps the host from assigning those ports to outgoing connections. It does not free ports already in use or open the firewall.
 
 ## Decide before you start
 
-* **Storage:** bundled, or your own S3 bucket. You cannot switch later. See [Storage](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage).
-* **Certificates:** Let's Encrypt, import, or self-signed. See [TLS certificates](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates).
-
-## Verify your network from the outside
-
-1. Resolve the base domain and the API, media and TURN names from a network outside the host. Each answer must reach the planned service.
-2. Check inbound rules at every boundary you control. This can include the provider firewall, home router, host firewall and Docker's published ports.
-3. For nginx, verify HTTPS on the API hostname with normal certificate checking enabled. For Let's Encrypt HTTP validation, the base and service names need TCP 80.
-4. Test call signaling on the media hostname. Then [place a Desktop call](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing) between two separate networks.
-5. Test the TURN relay path with controlled clients that require a relay. Record allocation and working two-way media separately.
-6. Confirm the internal services have no public listener. Check the address families your host and DNS publish.
-
-For a private lab, use an IPv4 address your test clients can reach. For an internet-facing test, a successful call inside the LAN cannot validate provider NAT or the public firewall. Record which network each client used.
+* Choose [bundled storage or your own S3 bucket](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage) before installation.
+* Select a [certificate mode](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates) that your members' devices can trust. Plan for TLS 1.3 on HTTPS and TURN over TLS.
+* Prepare SMTP and the other [installation settings](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets).
 
 ## Choose the proxy mode
 
-Use the default `direct` mode when host nginx sees clients directly. Behind a Cloudflare proxy, direct mode attributes requests to the edge address. For distinct client attribution, the source supports a custom Cloudflare Authenticated Origin Pull setup for the API and apex. Keep the media hostname DNS-only in that setup.
+Use `direct` when nginx sees clients directly. Behind a Cloudflare proxy, this mode attributes requests to the edge address. With a shared address, several clients can hit the same sign-in limit.
 
-Set the proxy mode during configuration. Supply the custom public CA bundle and complete the staged trust and external checks before enabling it. Leave the CA and client private keys with their owners. The wrapper measures its internal Docker gateway on `up`. That gateway is independent of your public proxy choice. [Proxy configuration](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets#domain-network-and-certificates)
+For individual client addresses, `cloudflare-aop` requires a custom Authenticated Origin Pull certificate for the API and base domain. Keep the media hostname DNS-only. Install the public CA bundle and follow the [staged proxy checks](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-quickstart.md#cloudflare-proxied-api-attribution). Keep CA and client private keys outside the installation. The wrapper discovers the internal Docker gateway independently of this choice.
+
+[The nginx template after v0.6.0](https://github.com/Concord-Voice/Self-Hosted/pull/851) counts browser preflight requests separately. When nginx limits requests, it returns HTTP 429 with `Retry-After`. Check which site configuration nginx actually loaded before you interpret a rate-limit response.
+
+## Verify your network from the outside
+
+After the [first start](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server#first-start-on-a-disposable-test-host), resolve all four names from a separate network. Verify each certificate and check that only the intended services answer. Then run the [voice and TURN checks](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks). Record direct audio, TURN allocation and relayed audio separately.
+
+[Network architecture](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/architecture.md#network-and-deployment) · [Published ports](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docker-compose.selfhost.yml) · [TURN ports](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docker-compose.yml)

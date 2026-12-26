@@ -18,6 +18,8 @@ Plain `logs` follows the stream. Use `--no-follow` for a completed sample and su
 
 | Symptom or failed check | First place to look | What establishes recovery |
 | --- | --- | --- |
+| The migration job cannot read the owner files or sign in | On a fresh installation, complete [database setup](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server#first-start-on-a-disposable-test-host). If you lost the files for an existing database, recover the originals. | The migration job exits successfully and the control plane starts with the runtime role. |
+| A second start reports “no retirement route” after a failed media start | Confirm the media service is stopped or restarting. Follow [incomplete start recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server#recover-from-an-incomplete-start). | Startup finishes the media checks and two clients can join a call. |
 | Preflight returns 2 | Read the `os`, `docker`, `resources`, `logrotate` and `ports` results. Verify the Docker server version as the deployment user. | Repeat the read-only preflight. Each check returns true. |
 | `selfhost-storage: model resolution refused` | Confirm the original installation root, the root `.env`, storage mode and required values. Both WebSocket budget keys must be present and nonempty. Avoid printing the full Compose model. | The wrapper resolves the same project and can return status. |
 | `storage_minio_inactive` fails | In BYO mode, inspect the selected project's MinIO state. A running bundled container conflicts with external storage. Confirm the intended mode before changing containers. | The BYO model selects the external bucket and reports bundled MinIO inactive. |
@@ -25,7 +27,7 @@ Plain `logs` follows the stream. Use `--no-follow` for a completed sample and su
 | `port_posture` fails | Compare rendered and running bindings with the self-host port table. Check the Docker/Compose versions and the selected overlay. | Only the application ports publish as designed. Check from another network too. |
 | `proxy_provenance` fails | Check whether the Compose network changed. The guarded `up` path measures the gateway and updates both application services. Keep the trust routes exact. | Both running services and the persisted routes match the measured gateway. |
 | `coturn_tls` fails | Inspect coturn's state and certificate delivery. A valid nginx certificate does not prove coturn serves the same leaf. | The bounded local TLS check returns the expected leaf on TCP 5349. |
-| `authority_delegation_expiring` appears | The optional account-key authority is within 21 days of expiration. Schedule its delegation renewal while the primary keys remain available. | Renewal passes and the warning clears. An expired delegation fails health. |
+| `authority_delegation_expiring` appears | The optional account-key authority is within 21 days of expiration. Schedule [delegation renewal](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-Key-Authority#renew-the-delegation) while the primary keys remain available. | Renewal passes and the warning clears. An expired delegation fails health. |
 
 Use [TLS certificates](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates) for a delivery failure and [Configuration and secrets](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets) for a refused configuration. If startup reports a failed phase, treat the phase as a starting point. It can identify build, dependency startup, media liveness or protocol readiness without identifying the cause.
 
@@ -33,10 +35,14 @@ Use [TLS certificates](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Cer
 
 | What the user sees | Check outside the host |
 | --- | --- |
+| A send fails with HTTP 507 or `message_storage_capacity` | Check the [message ID limits](https://github.com/Concord-Voice/Self-Hosted/wiki/Message-Capacity) for the account and installation. Deleting messages will not release reserved IDs. |
+| Requests return HTTP 429 | Pause retries and honor `Retry-After` when present. Check for other clients sharing a network. On newer builds, distinguish browser preflight requests from the [API request itself](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-and-API-Integration). |
+| A phone code never arrives | Check [phone status and delivery](https://github.com/Concord-Voice/Self-Hosted/wiki/Phone-Verification) before requesting another send. A timeout can leave a delivery in progress. |
+| A bug report disappears | Check the configured destination and whether the integration is enabled. Use a report without private details to [test submission](https://github.com/Concord-Voice/Self-Hosted/wiki/Feedback-and-Screenshots). |
 | Desktop cannot connect to the instance | Resolve the base and API names from the affected network. Check the hostname, certificate chain, dates and client trust. Verify the API's client-configuration and capability routes through nginx. |
 | Registration succeeds but no verification email arrives | Check the configured sender against the mail provider's allowed senders. Check submission credentials, relay TLS and provider delivery results for a controlled test message. |
 | A message arrives but the attachment will not open | Use two authorized test accounts. Upload a fresh small file, then retrieve and open it on the other device. Check storage credentials, bucket availability and whether the recipient has the conversation key. |
-| Chat works but the call fails | Check `media.<domain>` for signaling, the advertised IPv4 and UDP 40000–41999 for direct media. For a relayed call, check TURN connectivity and UDP 49152–49252. Capture separate results for allocation and bidirectional audio. |
+| Chat works but the call fails | Check `media.<domain>` for signaling, the advertised IPv4 and UDP 40000–41999 for direct media. For a relayed call, check TURN connectivity and UDP 49152–49252. Record [relay allocation and two-way audio](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks) separately. |
 | Problems return after network recreation | Recheck the gateway route and both trust settings. Run the wrapper's health check before retesting external traffic. |
 
 For a support report, include the build, affected client, storage mode, named failure and shortest repeatable user action. A local certificate check and an authenticated remote call answer different questions. [Network plan](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server) · [Public-host checks](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-public-acceptance.md)

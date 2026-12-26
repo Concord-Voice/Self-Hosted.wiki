@@ -28,7 +28,7 @@ Check the member's [effective permissions](https://github.com/Concord-Voice/Self
 | Send camera video or share a screen | Channel access plus **Video** and **Screen Share** together, even for the camera alone |
 | Include sound with the screen | All screen permissions plus **Speak** |
 
-If several members can chat but cannot call, check [media signaling, direct media and TURN](https://github.com/Concord-Voice/Self-Hosted/wiki/Troubleshooting). A successful text message tests a different route.
+If several members can chat but cannot call, ask the operator to [check voice and TURN](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks). A successful text message tests a different route.
 
 ## Share a screen with sound
 
@@ -64,7 +64,7 @@ A self-hosted voice channel supports up to 16 simultaneous screen shares. A sing
 ## Keep the call in view or reconnect
 
 * Select **Pop Out** for a separate call window. **Return to call** opens the call in the main window. **Close pop-out** keeps you connected. Select **Leave Voice** to disconnect.
-* A **Disconnected** participant can remain in the list briefly. If Desktop shows a countdown, select **Rejoin** before it ends or **Leave** to release your place. If the notice only offers **Close**, open the channel and join again.
+* The server can keep a **Disconnected** participant in the list for [up to 60 seconds](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks#when-a-participant-disconnects). Desktop's countdown starts at ten seconds or less. Select **Rejoin** before it ends or **Leave** to release your place. If the notice only offers **Close**, open the channel and join again.
 * When an update requests a restart, choose **Stay in Call** to wait. **Restart & Update** disconnects you. If Desktop offers to reconnect after the update, **Rejoin** starts with your microphone muted.
 
 ### A DM shows the result only after the call ends

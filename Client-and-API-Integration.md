@@ -1,0 +1,48 @@
+Use this checklist if you maintain a client, reverse proxy or integration. For the official app, start with [Desktop sign-in](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In). These steps describe Self-Hosted v0.6.0 unless a row says otherwise.
+
+## Check the API address
+
+1. Use the HTTPS API origin for the selected instance. Send no credentials for the two [public discovery requests](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features#read-what-this-instance-advertises).
+2. Confirm that `/api/v1/client/config` returns application configuration and `/api/v1/server/capabilities` describes the intended instance. An HTML sign-in page indicates an ingress problem.
+3. Check each feature separately. An omitted capability on an older server differs from a failed request. Retry a failed discovery before changing account settings.
+4. Use a dedicated test account. Verify email and complete the sign-in checks that the instance requests.
+
+Use the [v0.6.0 API specification](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/api/openapi.yaml) for this release. An account session belongs to its instance. Keep cached account data and pending registration state separate for each connection.
+
+## Open the messaging connection
+
+1. Declare the actual client version on authenticated requests. Use `X-Concord-Client-Version` for HTTP and `client_version` for the WebSocket connection. Mobile clients also identify their platform.
+2. Request a single-use ticket with the authenticated `POST /api/v1/auth/ws-ticket` endpoint.
+3. Use the ticket immediately for the secure WebSocket upgrade at `/api/v1/ws`. Keep query strings out of logs. The ticket expires within 30 seconds.
+4. On reconnect, request a fresh ticket. Confirm that the proxy forwards the upgrade and that the client receives events for an authorized channel.
+
+The messaging socket and media signaling use different connections. If chat succeeds but voice fails, use [voice and TURN checks](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks).
+
+[Version fields](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/api/server-capabilities.md#compatibility-declaration-and-reader-floor) · [Ticket lifetime](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/auth/ws_ticket.go) · [Connection contract](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/api/README.md#websocket)
+
+## Identify a failed request
+
+| Result | Next check |
+| --- | --- |
+| HTTP 400, `wrapped_key_versions_invalid` | On requests that send wrapped keys, supply one positive version for each recipient. The two recipient sets must match exactly. |
+| HTTP 403, `CLIENT_VERSION_TOO_OLD` | Check the configured minimum and the separate [Desktop 0.4.4 requirement](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features#handle-a-client-version-refusal) for sending keys. |
+| HTTP 409, `stale_recipients` during group key rotation | Refresh membership and recipient key versions before attempting the rotation again. An older request can already be out of date. |
+| HTTP 429 | Pause retries. Honor `Retry-After` when present. Compare the failing route with simultaneous requests from other clients on the same network. |
+| Group members see different messages or voice rosters | Compare channel visibility, history permission and current membership. A connected socket alone grants no access to a specific channel. |
+
+For a voice roster, clients can request `voice_roster_v2=1` at connection time. Apply the initial snapshot before later changes. Check that the roster matches the member’s visible channels. [Key delivery contract](https://github.com/Concord-Voice/Self-Hosted/pull/704) · [Voice lifecycle](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/architecture.md) · [Permissions](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation)
+
+## Check integrations against newer source
+
+These changes follow v0.6.0. Match your deployed revision before using them to explain an error.
+
+| Area | What to test |
+| --- | --- |
+| [Messaging authentication](https://github.com/Concord-Voice/Self-Hosted/pull/853) | A reusable access token in the WebSocket URL no longer works. Use the ticket flow above. |
+| [Browser requests](https://github.com/Concord-Voice/Self-Hosted/pull/851) | The updated nginx configuration counts preflight requests separately. An nginx rate limit returns 429 with a retry delay. A successful preflight alone does not authorize the following request. |
+| [Server identifiers](https://github.com/Concord-Voice/Self-Hosted/pull/814) and [inline images](https://github.com/Concord-Voice/Self-Hosted/pull/813) | Use the server UUID as returned. For inline icons or banners, check that dimensions are readable, neither side exceeds 10,000 pixels and the total stays within 50 megapixels. |
+| [Cached images](https://github.com/Concord-Voice/Self-Hosted/pull/844) | For supported images, retain the opaque ETag with the authorized user’s cached copy. A 304 means reuse that copy. Refresh a group DM icon on `dm_conversation_updated`. |
+| [Conversation events](https://github.com/Concord-Voice/Self-Hosted/pull/833) and [pinned files](https://github.com/Concord-Voice/Self-Hosted/pull/376) | Check live DM call events and attachments on pinned DM messages separately from ordinary message delivery. |
+| [Membership](https://github.com/Concord-Voice/Self-Hosted/pull/852) and [visibility](https://github.com/Concord-Voice/Self-Hosted/pull/854) | Use the [invite flow](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Invites-and-Link-Previews) to join a community. After an access change, verify content, typing and live events with an ordinary member account. |
+
+For support, record the server release, client build, request method, route template, status and error code. Exclude headers, private identifiers, query strings, message contents and credentials. [Data retention](https://github.com/Concord-Voice/Self-Hosted/wiki/Data-Retention)

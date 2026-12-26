@@ -30,7 +30,11 @@ If **General → Invite Code** already shows a code, **Copy** reuses it. Check *
 
 If a link opens the join window, check the same preview before you join. If a code fails, check the selected instance first. Ask for a new code if the old one expired, reached its use limit or the sender revoked it.
 
-[Invite links](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/utils/messaging/inviteUrl.ts) · [Join window](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Servers/JoinServerModal.tsx)
+**If a member joined but cannot see a channel**, check the member’s [channel permissions](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation#give-one-channel-different-rules). Joining requests encryption keys only for channels the new member can view. For a voice channel’s chat, check **View Voice Channels** on the parent room.
+
+**Integrations on source builds after Self-Hosted v0.6.0** must use an accepted invite. The server removed direct member creation through `POST /api/v1/servers/{id}/members`. After directory access checks, a revoked, expired or exhausted invite returns `valid: false` without community details. Check that field even when the request returns HTTP 200.
+
+[Invite API changes](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/internal/invites/handlers.go) · [Invite links](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/utils/messaging/inviteUrl.ts) · [Join window](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Servers/JoinServerModal.tsx)
 
 ## Set a reusable custom link
 
@@ -41,7 +45,7 @@ Self-Hosted includes custom links. A member with **Manage Server** can set one a
 3. Select **Save Custom Link**. Complete verification if prompted.
 4. Wait for the confirmation message. Select **Copy Link**.
 
-You can change the name once every 24 hours. If editing is unavailable, check the displayed time. **Remove Custom Link** works during the waiting period. If you cannot find the section, check that your server advertises custom invites.
+You can change the name once every 24 hours. If editing is unavailable, check the displayed time. **Remove Custom Link** works during the waiting period. After a change or removal, other communities cannot claim the old name for seven days. If you cannot find the section, check that your server advertises custom invites.
 
 [Custom link editor](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Servers/VanityInviteEditor.tsx) · [Custom invite rules](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/invites/vanity.go)
 
@@ -51,7 +55,7 @@ Airspace lets signed-in users search the directory on the connected instance. Li
 
 1. With **Manage Server**, open **Server Settings → Airspace**.
 2. Turn on **List in Airspace**. Enter a description, select two to five **Topic Tags** and choose the primary language.
-3. Set **Adults Only (18+)** and **NSFW Server** as appropriate. If at least one-third of channels are NSFW, the server locks **NSFW Server** on.
+3. Set **Adults Only (18+)** and **NSFW Server** as appropriate. If at least one-third of channels are NSFW, the server locks **NSFW Server** on. Linked voice chats do not count as separate channels.
 4. Review **Live Airspace Card Preview**. Select **Save Directory Settings** and complete any verification.
 5. After Desktop confirms the change, check the **Permanent Directory Invite**.
 
@@ -60,6 +64,18 @@ To replace a directory code, select **Rotate Invite** and confirm. The old direc
 Members can select **Add Server → Explore Airspace**. If a filtered batch is empty, select **Load more** when available. Otherwise, try **Clear filters**. Desktop hides Airspace when the instance reports no directory support.
 
 [Directory settings](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Servers/ServerDirectorySection.tsx) · [Search results](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Airspace/AirspacePage.tsx) · [Directory invites](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/directory/manage.go) · [Server capabilities](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/servercapabilities/handlers.go)
+
+## Resolve a directory refusal
+
+**The listing will not save.** Keep the description within 240 characters. Add up to four distinct **Search Keywords**, each 2 to 45 characters long. The server checks the description, keywords, community name and badge for prohibited content or impersonation. It checks later name and badge changes too.
+
+**The server has been delisted.** Check the reason in **Airspace**. Only an instance administrator can lift a moderation restriction. Reinstatement lets a manager list the community again. It does not republish the listing automatically.
+
+**An eligible member cannot see an NSFW community.** **Adults Only (18+)** describes the community. **NSFW Server** restricts discovery and directory invitations. The member needs age verification and **Allow NSFW content** in **Settings → Account → NSFW Content Access**. Then select **Show NSFW servers** in Airspace.
+
+**A member joined but cannot open a restricted room.** The channel has its own **NSFW (18+)** setting under **Edit Channel**. A voice channel passes that setting to its chat. The server checks eligibility for messages, reactions, pins, attachments and voice joins.
+
+[Listing checks](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/directory/validate.go) · [Directory moderation](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/directory/admin.go) · [Channel rules](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/channels/nsfw_ratio.go) · [Account controls](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/NsfwContentGate.tsx)
 
 ## Decide which links show previews
 
@@ -80,6 +96,7 @@ For an exception, enter a domain such as `example.com` and select **Add**. The e
 
 * **No preview appears.** Check that Desktop decrypted the message. Check whether the server allowed embeds when the sender posted it. A media preview can also depend on a second domain that your rules block.
 * **Two devices disagree.** Desktop pauses automatic previews while it checks the saved policy. If a conflict appears, select **Compare settings**. Choose **Re-apply draft** to use the local change or **Discard** to keep the account setting. Older servers without sync keep the choice on that device.
+* **An older app cannot change your password.** The server keeps encrypted preview rules separate from ordinary preferences. After you save these rules, change your password in a [compatible app](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) that can update both records.
 * **A GIF still loads.** GIFs from the KLIPY picker use the instance proxy. Turn off **Load GIFs from KLIPY automatically** under **Content Safety** for a **Click to load** prompt.
 
-[Privacy settings and rich media](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/docs/privacy-settings.md) · [Preview controls](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/EmbeddedLinksPolicyControls.tsx) · [Message rules](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/messages/handlers.go) · [GIF controls](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Chat/GifEmbed.tsx)
+[Password changes](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/users/handlers.go) · [Privacy settings and rich media](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/docs/privacy-settings.md) · [Preview controls](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/EmbeddedLinksPolicyControls.tsx) · [Message rules](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/messages/handlers.go) · [GIF controls](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Chat/GifEmbed.tsx)
