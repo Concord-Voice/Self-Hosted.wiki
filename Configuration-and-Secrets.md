@@ -40,13 +40,15 @@ CFG_SMTP_FROM=noreply@example.org
 CFG_FEEDBACK_ENABLED=no
 ```
 
+For bundled storage, omit all other `CFG_STORAGE_*` fields. The [installer](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/install-selfhost.sh#L652-L667) rejects them even when empty.
+
 Create the protected file as the deployment user before entering any values. Keep one field per line. The current parser preserves characters after the first equals sign. An empty password for an authenticated relay will fail delivery later even if the host preflight passed.
 
 The interactive wizard hides secret entry, which is simpler for a first rehearsal. An answers file works well when a second rehearsal must repeat the same choices. Each fresh installation still gets newly generated service secrets.
 
 ## Domain, network and certificates
 
-| Installer answer | Result | What to provide |
+| Installer answer | Result | Your input |
 | --- | --- | --- |
 | `CFG_DOMAIN` | `DOMAIN` | Required. Supply your lowercase base domain, without a scheme, port or service prefix. Compose derives the media URL, origins and default WebAuthn relying party ID. |
 | `CFG_PUBLIC_IP` | `PUBLIC_IP` | Required. Use the IPv4 address callers can reach. Confirm the wizard's detected address against your provider or router. The media plane receives it as `ANNOUNCED_IP`. Coturn advertises it for relay traffic. |
@@ -63,11 +65,13 @@ The installer starts `TRUSTED_PROXY_CIDRS` and `TRUSTED_PROXIES` at an exact loo
 
 | Installer answer | Runtime setting | Source and use |
 | --- | --- | --- |
-| `CFG_SMTP_HOST`, `CFG_SMTP_PORT` | `SMTP_HOST`, `SMTP_PORT` | Get the submission host and port from your mail provider or relay administrator. Supply a bare host. The default port is 587. Use a TLS-capable relay. The control plane sends account mail here. |
+| `CFG_SMTP_HOST`, `CFG_SMTP_PORT` | `SMTP_HOST`, `SMTP_PORT` | Get the submission host and port from your mail provider or relay administrator. Supply a bare host. The default port is 587. The relay must offer STARTTLS. |
 | `CFG_SMTP_USER`, `CFG_SMTP_PASS` | `SMTP_USERNAME`, `SMTP_PASSWORD` | Use the relay's SMTP credentials when it requires authentication. Get them from its mail administration panel. |
-| `CFG_SMTP_FROM` | `SMTP_FROM` | Use a bare sender address your provider authorizes. The installer defaults to `noreply@` plus your domain. The Let's Encrypt path also uses this address as the certificate contact. |
+| `CFG_SMTP_FROM` | `SMTP_FROM` | Use a bare sender address your provider authorizes. The installer defaults to `noreply@` plus your domain. For `letsencrypt`, the certificate command uses this address when you supply it. If you omit it from the answers file, the command uses `admin@` plus your domain. |
 | `CFG_FEEDBACK_ENABLED` | Selects the feedback configuration | Defaults to `no`. The installer writes a reserved repository and a generated placeholder. The control plane disables the integration. |
 | `CFG_FEEDBACK_REPO`, `CFG_FEEDBACK_PAT` | `FEEDBACK_REPO`, `FEEDBACK_PAT` | For `yes`, create an issues-enabled GitHub repository. Enter `owner/repo`. Create a fine-grained personal access token for that repository with Issues write access. Submitted feedback goes there. |
+
+The [mail client](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/email/service.go#L219-L257) starts an SMTP connection and requests STARTTLS. An endpoint that expects TLS immediately will fail. If you enter a username, the client uses SMTP AUTH PLAIN after the TLS upgrade.
 
 Verify mail delivery with a test account and an inbox you control. A successful process start does not test mail delivery. For credential rotation, issue a replacement with the provider first. Update the protected configuration, reload the consuming service, and verify delivery before revoking the old credential. Apply the same sequence to an enabled feedback integration.
 
@@ -78,10 +82,10 @@ Before enabling feedback, decide who will review and remove uploaded images. Any
 | Installer answer | Runtime setting | Source and use |
 | --- | --- | --- |
 | `CFG_STORAGE_MODE` | `SELFHOST_STORAGE_MODE` | Defaults to `bundled`. Choose `byo-s3` during fresh setup to use an external bucket. The wrapper selects the Compose files for that mode. |
-| `CFG_STORAGE_BACKEND` | `STORAGE_BACKEND` | For BYO, the installer uses `s3`. The control plane uses its S3-compatible client. |
+| `CFG_STORAGE_BACKEND` | `STORAGE_BACKEND` | The wizard uses `s3`. An answers file defaults to `s3`. The [validator](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/selfhost-storage.sh#L104-L124) also accepts `minio`, `r2` and `b2`. |
 | `CFG_STORAGE_ENDPOINT`, `CFG_STORAGE_REGION` | `STORAGE_ENDPOINT`, `STORAGE_REGION` | Use your provider's bare endpoint host, with an optional port. Supply the region if the provider requires one. |
 | `CFG_STORAGE_BUCKET` | `STORAGE_BUCKET` | Use the name of your private bucket. The default is `concord-media`. The control plane checks the bucket at startup. |
-| `CFG_STORAGE_USE_SSL` | `STORAGE_USE_SSL` | Defaults to `true`. Use TLS for connections to your provider. |
+| `CFG_STORAGE_USE_SSL` | `STORAGE_USE_SSL` | Defaults to `true`. Keep TLS on for your provider. The installer refuses `false` for public endpoints. |
 | `CFG_STORAGE_ACCESS_KEY`, `CFG_STORAGE_SECRET_KEY` | `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | Required for BYO. Create a credential for the chosen bucket through your provider. The control plane uses the pair for bucket checks, object access and multipart uploads. |
 
 For bundled storage, the installer sets `MINIO_ROOT_USER`, generates `MINIO_ROOT_PASSWORD` and selects `MINIO_BUCKET`. Compose passes the pair to MinIO. It also maps the pair to the control plane's storage client. The writer retains the MinIO settings in BYO mode for Compose interpolation. The BYO overlay uses the external credentials and leaves the bundled service inactive. [Storage](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage)
@@ -98,7 +102,7 @@ After the control plane starts with the new configuration, check the [Desktop li
 
 ## Credentials the installer generates
 
-On a fresh v0.6.0 installation, complete the printed database setup before the first `up`. Run `sudo ./infrastructure/deploy/selfhost-db-roles.sh init-secrets` from the installation root. If you already have a database and lost the files, recover them from backup. A new password cannot unlock the existing database. [Database roles and upgrades](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-backup-restore.md#migrations-000229-000230-database-roles)
+On a fresh v0.6.0 installation, complete the printed database setup before the first `up`. Run `sudo ./infrastructure/deploy/selfhost-db-roles.sh init-secrets` from the installation root. If you already have a database and lost the files, recover them from backup. A new password will fail against the existing database. [Database roles and upgrades](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-backup-restore.md#migrations-000229-000230-database-roles)
 
 | Runtime setting | Consumer and purpose | What a change affects |
 | --- | --- | --- |
@@ -129,11 +133,11 @@ On a fresh v0.6.0 installation, complete the printed database setup before the f
 | `CFG_ACTIVITY_HISTORY_OPERATOR_NAME`, `CFG_ACTIVITY_HISTORY_PRIVACY_POLICY_URL` | Populate `ACTIVITY_HISTORY_OPERATOR_NAME` and `ACTIVITY_HISTORY_PRIVACY_POLICY_URL` from your own disclosure. | Optional. Enter the operator name and an absolute HTTPS policy URL for the consent flow. Missing disclosure keeps consent unavailable. |
 | `WS_EVENT_BUDGET_ENABLED`, `WS_EVENT_BUDGET_SCALE_PERCENT` | The installer sets `false` and `100`. | Both keys must exist. Production Compose passes them to the control plane. Use lowercase booleans and whole percentages from 25 to 400. |
 
-Optional service settings, such as the Admin Console and the Klipy GIF integration, have their own configuration. `ADMIN_CONSOLE_ENABLED` defaults to false. The admin console uses separate WebAuthn settings for its domain, allowed origins and security keys. Configure that trust boundary before enabling it. [Admin Console and Host Agent](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-host-agent.md)
+Optional service settings, such as the Admin Console and the Klipy GIF integration, have their own configuration. `ADMIN_CONSOLE_ENABLED` defaults to false. The Admin Console uses separate WebAuthn settings for its domain, allowed origins and security keys. Configure that trust boundary before enabling it. [Admin Console](https://github.com/Concord-Voice/Self-Hosted/wiki/Admin-Console) · [Host Agent controls](https://github.com/Concord-Voice/Self-Hosted/wiki/Host-Actions)
 
 For the GIF picker, get `KLIPY_API_KEY` from your Klipy account. An empty key keeps the integration off. The optional `KLIPY_CUSTOMER_ID_KEY` keeps each user’s recent-GIF identity stable when you replace the API key. Generate a separate high-entropy secret for this setting. [Optional integration settings](https://github.com/Concord-Voice/Self-Hosted/blob/main/.env.example)
 
-Desktop v0.6.3 corrects a [client configuration request](https://github.com/Concord-Voice/Desktop/releases/tag/v0.6.3) that can affect the picker. Test a GIF search and preview after you confirm the server setting.
+Desktop v0.6.3 corrects a [client configuration request](https://github.com/Concord-Voice/Desktop/releases/tag/v0.6.3) that can affect the picker. After you confirm the server setting, [test GIF search and preview](https://github.com/Concord-Voice/Desktop/wiki/Sending-files-and-GIFs#find-or-receive-a-gif).
 
 ## Member sign-in options
 
@@ -149,7 +153,7 @@ Run `authority init` only if the installation has no accounts. With existing acc
 
 ## Settings added after v0.6.0
 
-For a newer source build, check the [Compose mappings](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docker-compose.production.yml) and [signup settings](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/pkg/config/signup_mfa.go) for your version. Keep these runtime settings out of the installer answers file.
+Check the [Compose mappings](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docker-compose.production.yml) and [signup settings](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/pkg/config/signup_mfa.go). Keep these runtime settings out of the installer answers file.
 
 | Setting | What to check |
 | --- | --- |
@@ -167,4 +171,9 @@ Personal Activity History consent and [member activity dates](https://github.com
 4. Use two test devices to send a message, open an attachment and complete a call from another network.
 5. Store an encrypted, access-controlled backup away from the host. Include the external bucket in your recovery plan for BYO storage.
 
-The [installer](https://github.com/Concord-Voice/Self-Hosted/blob/main/infrastructure/deploy/install-selfhost.sh) defines the complete fresh-install answer and file schema. Follow each setting through its Compose files. [Production mappings](https://github.com/Concord-Voice/Self-Hosted/blob/main/docker-compose.production.yml) · [Self-host overlay](https://github.com/Concord-Voice/Self-Hosted/blob/main/docker-compose.selfhost.yml) · [BYO overlay](https://github.com/Concord-Voice/Self-Hosted/blob/main/docker-compose.byo-s3.yml)
+Check the [v0.6.0 installer](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/install-selfhost.sh) for the fresh-install fields. Follow each setting through the files for your release.
+
+* [Base Compose file](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docker-compose.yml)
+* [Production settings](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docker-compose.production.yml)
+* [Self-Hosted settings](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docker-compose.selfhost.yml)
+* [External storage settings](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docker-compose.byo-s3.yml)

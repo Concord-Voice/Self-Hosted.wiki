@@ -6,12 +6,12 @@ A moderator can review inactive members before deciding whom to remove. **Prunin
 
 | Field | What changes it | What it cannot tell you |
 | --- | --- | --- |
-| **Last Server Activity** | A message sent in a community channel or an accepted voice join during this membership. | Who reads without posting. Reactions, edits, private messages and private calls do not count. |
+| **Last Server Activity** | A community channel message or an accepted voice join during this membership. | Who reads without posting. Reactions, edits, private messages and private calls do not count. |
 | **Last visibly online** | Public Online or Do Not Disturb presence. | Whether someone used the app while Invisible. Invisible looks like Offline to other members. |
 
 For example, a member can send a message while Invisible. That advances **Last Server Activity** without advancing **Last visibly online**. Use the first measure to review participation in this community.
 
-**Unknown** means the server has no qualifying date. The server excludes these members from pruning. The dates cover the current membership across all channels. They omit channel names, message content and call details. Leaving ends that activity record. A member’s personal **Activity History** setting is separate.
+**Unknown** means the server has no qualifying date. The server excludes these members from pruning. The dates cover the current membership across all channels. They omit channel names, message content and call details. Leaving ends that activity record. A member’s personal [Activity History](https://github.com/Concord-Voice/Self-Hosted/wiki/Data-Retention#distinguish-activity-history-from-moderation-records) setting is separate.
 
 ## Check the moderator’s permissions
 
@@ -19,12 +19,14 @@ Use [Server Settings → Roles](https://github.com/Concord-Voice/Self-Hosted/wik
 
 | Task | Required server permissions |
 | --- | --- |
-| Open **Members** and see join and account creation dates on a compatible server | **Assign Roles**, **Kick Members** or **View Member Activity** |
+| See join and account creation dates in **Members** | **Assign Roles**, **Kick Members** or **View Member Activity** |
 | Change role assignments | **Assign Roles** |
 | See activity dates | **View Member Activity** |
 | Preview removals, confirm a selection or read its result | Both **View Member Activity** and **Kick Members** |
 
 ## Review a batch
+
+The [Desktop member list](https://github.com/Concord-Voice/Desktop/wiki/Managing-a-community#review-inactive-members) has its own filters. A roster filter does not limit the preview. Review the names even if you filtered the list first.
 
 1. Open **Server Settings → Members**. If you lack **Manage Server**, use **Members** in the server menu.
 2. Select **Prune members…**. Under **Criterion**, choose the activity measure.
@@ -33,7 +35,9 @@ Use [Server Settings → Roles](https://github.com/Concord-Voice/Self-Hosted/wik
 5. Select only the people you intend to remove. Verify the count on the removal button before you confirm.
 6. Review each result. The server does not start another batch automatically.
 
-The preview lists up to 25 of the oldest qualifying records. It expires after five minutes. You cannot remove yourself, the owner or Administrators. Unless you own the community, you also cannot prune members of equal or higher rank.
+The server calculates the cutoff in UTC. It supports 7, 15, 30, 60 or 90 days, six calendar months or one year. If the date does not exist in the earlier month, the server uses that month’s last day.
+
+Both the join date and the selected activity date must precede the cutoff. The preview lists up to 25 of the oldest qualifying records. It expires after five minutes. You cannot remove yourself, the owner or Administrators. Unless you own the community, you also cannot prune members of equal or higher rank.
 
 The server checks membership, permissions, rank, activity and presence again at confirmation. It protects visibly online members and anyone in server voice, including rooms you cannot see. A person on the original list can therefore stay in the community.
 
@@ -41,7 +45,7 @@ The server checks membership, permissions, rank, activity and presence again at 
 
 ## If confirmation stops
 
-Select **Check status** in the same session. The status check never starts removals. The server retains confirmed results for 24 hours.
+Select **Check status** in the same session. The receipt belongs to the moderator and session that requested the preview. The status check never starts removals. The server retains confirmed results for 24 hours.
 
 | Result | What to do |
 | --- | --- |
@@ -67,10 +71,10 @@ Use synthetic accounts and a disposable database for rehearsal. Keep pruning off
 7. Once a period qualifies, preview synthetic members. Confirm that the roster stays unchanged.
 8. In the disposable installation only, confirm one selected test account. Check the receipt, membership, channel and voice access, audit entry and client refresh separately.
 
-**Dates appear but the button is missing.** Check the moderator’s two permissions and whether `prune_bases` is empty. A failed PostgreSQL writer lease can leave dates available. Check the control-plane log for `member_activity_lease`.
+**Dates appear without the button.** Check the moderator’s two permissions and whether `prune_bases` is empty. A failed PostgreSQL writer lease can leave dates available. Check the control-plane log for `member_activity_lease`.
 
 **No period is available.** The first option requires seven continuous days. The service does not backfill coverage from older dates. A restart, lost observations or an expired lease interrupts coverage. Check `observed_since`, `fresh_until` and `periods` for the selected measure.
 
-**Before a rollback**, pause new removals and reconcile outstanding results. Disable the single-writer setting for the next start. Keep migration `000267` while activity, coverage, previews or receipts exist. Its rollback refuses to discard these records. A later start begins a new observation interval.
+**Before a rollback**, pause new removals and reconcile outstanding results. Disable the single-writer setting for the next start. Keep migration `000267` while activity, coverage, previews or receipts exist. Its rollback refuses to discard these records. The next startup resets the observation interval.
 
 [Rollout runbook](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docs/runbooks/member-activity-pruning.md) · [Writer and coverage](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/internal/memberactivity/service.go) · [Compose configuration](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docker-compose.yml) · [Rollback checks](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/migrations/000267_server_member_management.down.sql)

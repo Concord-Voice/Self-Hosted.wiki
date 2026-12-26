@@ -2,6 +2,10 @@ Phone verification is optional. Self-Hosted v0.6.0 starts with `PHONE_MFA_ENABLE
 
 This page is for the operator. For the steps a member sees, use [Add a phone or pair it with email](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In#add-a-phone-or-pair-it-with-email).
 
+**Can Mobile accept a phone code?**
+
+The [Mobile pre-alpha](https://github.com/Concord-Voice/Mobile/blob/8f8a7e10c72c06963b0499a642a9f26bf7f0f1bb/src/ui/SignIn.tsx#L549-L574) has no phone-code option under **Two-step check**. Review the [Mobile sign-in choices](https://github.com/Concord-Voice/Mobile/wiki/Sign-in-and-saved-sessions) before you recommend Hardened Mode. A member who needs both codes for recovery should use [Desktop](https://github.com/Concord-Voice/Desktop/wiki/Recovering-your-account).
+
 ## Before you enable phone verification
 
 1. Test registration and email codes through your SMTP service.
@@ -53,6 +57,8 @@ docker exec concordvoice-control-plane ./main phone-mfa status
 | Delivery state | `admission_open=true` permits new sends. A closed gate can still have a public phone capability. |
 | Account status | With `enrollmentPolicyVersion: 1`, Desktop checks `enrollment_allowed` before it offers setup or replacement. A closed gate returns false for everyone. |
 
+The public capability describes the service. It cannot tell you whether a particular member may enroll. If the status request fails, wait for a valid response before offering enrollment.
+
 ## Test sign-in and recovery
 
 Use a dedicated test account and a number you control. Open delivery only when you are ready for eligible accounts to request codes.
@@ -62,6 +68,8 @@ Use a dedicated test account and a number you control. Open delivery only when y
 3. If you offer **Hardened Mode**, test the email code first and the phone code second.
 4. Start [account recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-and-Device-Recovery). Verify email first. Complete all additional checks, including any required authenticator or security key. Stop before a destructive reset.
 5. Verify removal on the test account. Turn off **Hardened Mode** first if necessary. Select **Remove phone verification** and confirm your identity. Check that email still works.
+
+**Phone code arrived, email did not.** Keep the original account and session open. For an enrollment that requires both codes, retry delivery after the cooldown and before the request expires. A phone code alone cannot complete this enrollment. See the [enrollment responses](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/phone-mfa.md#route-gates-and-wire-checks).
 
 If status fails, **Retry phone status** checks eligibility without sending a code. If delivery fails, respect the retry timer and any longer `Retry-After` delay. Changing methods uses the same send budget. A timeout can leave delivery uncertain. Keep the reservation intact and use another available sign-in method.
 

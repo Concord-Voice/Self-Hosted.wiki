@@ -36,9 +36,11 @@ The following checks ran on disposable Ubuntu guests. A pass covers the checks r
 | v0.5.0 to v0.6.0 | [24 checks passed](https://github.com/Concord-Voice/Self-Hosted/actions/runs/51309501297). They include a backup, archive switch, startup, retained data and a repeat setup check. **Rollback and restore to v0.5.0 remain unverified by this run.** |
 | v0.4.0 to v0.5.0 | [24 upgrade checks passed](https://github.com/Concord-Voice/Self-Hosted/actions/runs/50383033329), including an explicit `upgrade/rollback` result for the return to v0.4.0. |
 
+To check the counts, open the acceptance run in the table. Sign in to GitHub to download its report while available. In `evidence.json`, check `tag`, `previous_tag` for upgrades, and each entry under `checks`. The reports expire. Keep a copy with your rehearsal notes.
+
 ### Why the rollback results differ
 
-The [release summary](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docs/runbooks/selfhost-release.md#v060-acceptance) describes a rollback to v0.5.0. The v0.6.0 upgrade report in artifact `17656016359` records `render/db_role_secrets` and `upgrade/rerun_unchanged`, with no `upgrade/rollback` result. The [test skips that rollback](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/tests/selfhost-acceptance.py#L2961-L2966) when the previous release already uses the split database roles. Both versions use them.
+The [release summary](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docs/runbooks/selfhost-release.md#v060-acceptance) describes a rollback to v0.5.0. The v0.6.0 upgrade report in artifact `17656016359` records `render/db_role_secrets` and `upgrade/rerun_unchanged`, with no `upgrade/rollback` result. The [test skips that rollback](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/tests/selfhost-acceptance.py#L2961-L2966) if the previous release uses separate database roles. Both versions use them.
 
 Do not use the database-role rollback command as a general downgrade. Rehearse the specific restore procedure with the release that created the backup.
 
@@ -48,4 +50,4 @@ Before admitting users, verify public DNS, HTTPS, certificate renewal and SMTP w
 
 ## After the published release
 
-The [December 26 source](https://github.com/Concord-Voice/Self-Hosted/commit/266475e3196d59e73f2a97813811b9705eeb1e8a) adds features and changes some API behavior. Check the [client compatibility guide](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features) before you expect passkeys, backup email or live DM call updates. [Member activity and pruning](https://github.com/Concord-Voice/Self-Hosted/wiki/Member-Activity-and-Pruning) also requires newer server and client support.
+The [December 26 source](https://github.com/Concord-Voice/Self-Hosted/commit/266475e3196d59e73f2a97813811b9705eeb1e8a) adds features and changes some API behavior. For phones, check the [Mobile registration limits](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features#desktop-works-but-mobile-cannot-connect). Check the [client compatibility guide](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features) before you expect passkeys, backup email or live DM call updates. [Member activity and pruning](https://github.com/Concord-Voice/Self-Hosted/wiki/Member-Activity-and-Pruning) also requires newer server and client support.

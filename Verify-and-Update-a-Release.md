@@ -15,7 +15,7 @@ Choose the [server release and upgrade path](https://github.com/Concord-Voice/Se
 
 ## Verify a candidate before extraction
 
-Use a verification machine with Git, the GitHub CLI, Python 3 and jq. Work in a separate private directory for each version. Get the full tagged commit and official build attempt URL from the release record. Verify each asset present in the selected release contract.
+Use a verification machine with Git, the GitHub CLI, Python 3, tar and jq. Work in a separate private directory for each version. Get the full tagged commit and official build attempt URL from the release record. Verify each asset present in the selected release contract.
 
 For [v0.6.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.6.0), start in an empty private directory. Sign in to GitHub CLI and use Bash. These values identify the [official build](https://github.com/Concord-Voice/Self-Hosted/actions/runs/51309164648/attempts/1). The separate [acceptance run](https://github.com/Concord-Voice/Self-Hosted/actions/runs/51309501297) tested its output.
 
@@ -49,9 +49,11 @@ jq -e --arg tag "$tag" --arg sha "$source_sha" \
   '.tag == $tag and .source_sha == $sha' selfhost-manifest.json >/dev/null
 ```
 
-Use an independently trusted Self-Hosted checkout for the inventory verifier. Set `trusted_checkout` to its path. That checkout must contain the selected commit. Run the following in the same shell.
+Use an independently trusted Self-Hosted checkout for the inventory verifier. That checkout must contain the selected commit. In the same shell, replace the example path with the path to your trusted checkout.
 
 ```bash
+trusted_checkout=/path/to/trusted/Self-Hosted
+git -C "$trusted_checkout" cat-file -e "$source_sha^{commit}"
 source_tree=$(mktemp -d)
 git -C "$trusted_checkout" archive --format=tar "$source_sha" | tar -xf - -C "$source_tree"
 python3 "$trusted_checkout/scripts/release/selfhost-bundle.py" verify \
@@ -81,11 +83,11 @@ If you use Certbot, check whether the coturn image changes. If it does, [prepare
 
 1. Verify both versions. Preserve both archives and the prior configuration on protected storage.
 2. Record the physical installation path, Compose project, named volumes, active vhost, certificate setup and baseline health.
-3. Stage the target privately on the same filesystem. Prepare the target's root environment and reviewed vhost. Keep the prior files intact.
+3. Stage the target privately on the same filesystem. Review the nginx site and any required setting changes. Leave the original files intact.
 4. Suspend writes and scheduled changes. [Capture the prior recovery set](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery#prepare-for-a-new-host-or-a-rollback) before you switch versions.
-5. Follow the [archive switch procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#switch-the-install) up to the directory swap. Preserve the named volumes. From outside both trees, move the verified target to the original installation path.
+5. Follow the [archive switch procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#switch-the-install). Copy the protected environment file into the staged tree after the backup. Stop the remaining services. Confirm that the old containers are gone and the named volumes remain. From outside both trees, move the target to the original installation path.
 6. If you cross the database role migrations, run `sudo ./infrastructure/deploy/selfhost-db-roles.sh init-secrets` from the new installation root. Protect the original environment copy it creates until the rollback window closes. Keep `/etc/concord-db/secrets` for the life of the installation.
-7. Validate any changed nginx site before reloading it. As the deployment user, run the target wrapper’s `up`, `status --json` and `health --json` from the original path.
+7. Validate any changed nginx site before reloading it. From the original path, run the target wrapper’s `up` and `status --json` as the deployment user. If the Certbot hook needs replacement, [complete it now](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates#an-archive-changes-the-coturn-image). Then run `health --json`.
 8. Verify the project, volumes and external access. Open the original test message and attachment.
 9. [Test two accounts](https://github.com/Concord-Voice/Self-Hosted/wiki/First-Server-Rehearsal#verify-the-first-users) with a new message, file and call before resuming community traffic.
 
@@ -93,9 +95,11 @@ Starting the target inside its versioned staging directory can select a differen
 
 ## Rehearse recovery too
 
+The [release guide](https://github.com/Concord-Voice/Self-Hosted/wiki/Server-Release-Guide#what-the-release-tests-covered) summarizes the recorded checks. GitHub requires sign-in for artifact downloads. The reports expire even if the run pages remain available.
+
 ### From v0.5.0 to v0.6.0
 
-The [upgrade report](https://github.com/Concord-Voice/Self-Hosted/actions/runs/51309501297/artifacts/17656016359) confirms backup, archive switch, data retention and a repeat start. It contains no rollback result. Both releases already use separate database roles. The [test skips that rollback](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/tests/selfhost-acceptance.py#L2962-L2966) for this pair. Do not run `db-roles-rollback` to return to v0.5.0.
+[Run 51309501297](https://github.com/Concord-Voice/Self-Hosted/actions/runs/51309501297) records a backup, archive switch, data retention and a repeat start. Its [upgrade report](https://github.com/Concord-Voice/Self-Hosted/actions/runs/51309501297/artifacts/17656016359) expires January 22, 2027 (UTC). It contains no rollback result. Both releases already use separate database roles. The [test skips that rollback](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/tests/selfhost-acceptance.py#L2962-L2966) for this pair. Do not run `db-roles-rollback` to return to v0.5.0.
 
 1. Stop writes and close ingress. Preserve the target data separately if anyone wrote to it after the backup.
 2. Follow [recovery after schema changes](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#migration-bearing-recovery). Prepare the verified prior release with a fresh database and the matching roles.
@@ -104,9 +108,9 @@ The [upgrade report](https://github.com/Concord-Voice/Self-Hosted/actions/runs/5
 
 ### From v0.4.0 to v0.5.0
 
-The [v0.4.0 to v0.5.0 test](https://github.com/Concord-Voice/Self-Hosted/actions/runs/50383033329/artifacts/17269236574) includes a rollback to v0.4.0. That pair crosses the database role change. Its [role rollback procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.5.0/docs/runbooks/selfhost-backup-restore.md#roll-back) empties the database. Verify the prior recovery set before you start. Keep the newer release files until the procedure tells you to switch.
+[Run 50383033329](https://github.com/Concord-Voice/Self-Hosted/actions/runs/50383033329) includes a rollback to v0.4.0. Its [upgrade report](https://github.com/Concord-Voice/Self-Hosted/actions/runs/50383033329/artifacts/17269236574) expires January 17, 2027 (UTC). That pair crosses the database role change. Its [role rollback procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.5.0/docs/runbooks/selfhost-backup-restore.md#roll-back) empties the database. Verify the prior recovery set before you start. Keep the newer release files until the procedure tells you to switch.
 
-The `concord-selfhost update --to TAG` command requires a Git checkout and a trusted signed tag. The v0.6.0 signer list has no keys, so that updater stays disabled. Use the verified archive procedure. [Git updater requirements](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-backup-restore.md#updating-to-a-release-tag)
+The `concord-selfhost update --to TAG --confirm` command requires a Git checkout and a trusted signed tag. The v0.6.0 signer list has no keys, so that updater stays disabled. Use the verified archive procedure. [Git updater requirements](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-backup-restore.md#updating-to-a-release-tag)
 
 ## When the release changes a container image
 
@@ -114,4 +118,4 @@ The self-host stack builds from pinned inputs. A media service rebuild can use a
 
 For an operator rehearsal, keep the pins in the verified archive. Record the release and installed image identities before the update. Test a call after a media build change. For bundled storage, test an existing attachment and a fresh upload after a storage image change.
 
-For maintainers rebuilding these dependencies, the project has separate procedures for the [buildtools base](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/refresh-buildtools-base.md) and the [MinIO image](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/refresh-minio-image.md). A rebuilt dependency still needs the exact release verification and operator checks above.
+Maintainers can review the [buildtools base](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/refresh-buildtools-base.md) and the [MinIO image](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/refresh-minio-image.md). A rebuilt dependency still needs the exact release verification and operator checks above.

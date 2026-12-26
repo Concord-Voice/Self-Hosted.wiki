@@ -2,7 +2,7 @@ To check the installed app, open **Settings → About & Updates**. Expand **Clie
 
 ## Install an update
 
-1. Finish your call and save any [important drafts](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-and-Device-Recovery#where-unsent-drafts-went). The v0.6.3 upgrade discards older plaintext drafts.
+1. Finish your call and save any [important drafts](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-and-Device-Recovery#where-unsent-drafts-went). Desktop v0.6.3 discards older plaintext drafts.
 2. Open **Settings → About & Updates → Update Settings**. Select **Check for Updates**.
 3. If Desktop offers a new app version, select **Download**.
 4. When the version is ready to install, select **Restart Now**.
@@ -11,7 +11,7 @@ To check the installed app, open **Settings → About & Updates**. Expand **Clie
 
 On **Stable**, you can also enable **Automatic Updates on Startup**. Desktop then checks for updates before sign-in. Allow time for the download, installation and restart.
 
-If you cannot sign in, check the [official Desktop releases](https://github.com/Concord-Voice/Desktop/releases) for your operating system and processor. If your organization manages the app, ask the administrator for the approved package.
+Cannot sign in? Check the [installation guide](https://github.com/Concord-Voice/Desktop/wiki/Installing) or the [official Desktop releases](https://github.com/Concord-Voice/Desktop/releases) for your system. If your organization manages the app, ask the administrator for the approved package.
 
 ## Choose an update channel
 
@@ -32,10 +32,12 @@ An interface refresh and an app update are separate operations. If you see **Loa
 * If Desktop repeatedly fails after an update, record the operating system, installed version, proposed version and exact error. Desktop can withhold a version after repeated startup failures. Keep the update checks in place.
 * If the server reports `CLIENT_VERSION_TOO_OLD`, compare the installed build with the [server’s version requirements](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features#handle-a-client-version-refusal). A successful sign-in alone does not test encryption key delivery.
 
+For a warning about a publisher, signature or download, see [Desktop update problems](https://github.com/Concord-Voice/Desktop/wiki/Updates-and-update-problems#if-desktop-refuses-an-update).
+
 ## What changed after v0.6.3
 
-The [December 26 change on Desktop main](https://github.com/Concord-Voice/Desktop/pull/571) centers the update dialog and limits **What’s New** to the versions in your upgrade. On v0.6.3, use **App Version** to confirm the installed build even if you see older notes.
+The [December 26 change on Desktop main](https://github.com/Concord-Voice/Desktop/pull/571) centers the update dialog. **What’s New** then shows only the versions in your upgrade. On v0.6.3, use **App Version** to confirm the installed build even if you see older notes.
 
-[Desktop #572](https://github.com/Concord-Voice/Desktop/pull/572) also changes the error messages for blocked updates and adds a check of the downloaded macOS archive. If an update reports a certificate or installer signature failure, stop the installation. Record the exact message and version. Check the official release before retrying.
+[Desktop #572](https://github.com/Concord-Voice/Desktop/pull/572) changes the messages for blocked updates. Desktop also checks the downloaded macOS archive. If an update reports a certificate or installer signature failure, stop the installation. Record the exact message and version. Check the official release before retrying.
 
 [Desktop v0.6.3 release](https://github.com/Concord-Voice/Desktop/releases/tag/v0.6.3) · [Update controls](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/AboutUpdateSection.tsx) · [Channel choices](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/UpdateChannelPicker.tsx) · [Interface selection](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/main/spaLoader.ts) · [Staged updates](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/main/updater.ts) · [Startup checks](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/main/updateSafety.ts)

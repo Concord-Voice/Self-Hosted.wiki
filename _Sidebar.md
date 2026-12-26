@@ -18,6 +18,11 @@
 * [Invites and link previews](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Invites-and-Link-Previews)
 * [Voice and screen sharing](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing)
 
+**Mobile**
+
+* [Sign in on a phone](https://github.com/Concord-Voice/Mobile/wiki/Sign-in-and-saved-sessions)
+* [Check Mobile compatibility](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features#desktop-works-but-mobile-cannot-connect)
+
 **Use and administer**
 
 * [How it works](https://github.com/Concord-Voice/Self-Hosted/wiki/How-It-Works)
@@ -44,3 +49,9 @@
 * [Backups and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery)
 * [Verify and update a release](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release)
 * [Security basics](https://github.com/Concord-Voice/Self-Hosted/wiki/Security-Basics)
+
+**Other guides**
+
+* [Desktop](https://github.com/Concord-Voice/Desktop/wiki/Home)
+* [Mobile](https://github.com/Concord-Voice/Mobile/wiki/Home)
+* [Documentation notices](https://github.com/Concord-Voice/Self-Hosted/wiki/NOTICE)

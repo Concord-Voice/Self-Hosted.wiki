@@ -25,22 +25,24 @@ It does not test the bucket. The control plane checks it when the stack starts, 
 * In BYO S3 mode, the bundled MinIO stays off. The wrapper refuses to start if it finds the bundled MinIO for the same project running.
 * Encrypted attachments stay encrypted in either mode. The server can read profile images. Keep the bucket private.
 
-Provision a bucket in your provider account before startup. Give the application credential access to check the bucket and manage its objects, including multipart uploads. Configure backups at the provider. The wrapper excludes an external bucket from its backup. [Configuration and secrets](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets) · [Object storage client](https://github.com/Concord-Voice/Self-Hosted/blob/main/services/control-plane/internal/storage/client.go)
-
 ## Provision an external bucket
 
-1. Create a private bucket at your S3-compatible provider. Record its exact bucket name, endpoint and region.
+1. Create a private bucket for this installation at your S3-compatible provider. Record its exact bucket name, endpoint and region.
 2. Create a credential scoped to that bucket. Allow bucket checks, object listing, read, write, delete and the multipart operations your users need.
-3. Choose `byo-s3` on the fresh install. Enter a bare endpoint host, optionally with its port. Select TLS separately.
+3. Choose [`byo-s3`](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets#storage) on the fresh install. Enter a bare endpoint host, optionally with its port. Keep TLS on for public endpoints.
 4. Check the model and the control plane after startup. The control-plane client checks that the bucket exists. It tries to create the bucket if missing.
 5. With a test account, upload an attachment. Open it on a second authorized device. Exercise a multipart upload if your client and server advertise it.
-6. Verify the provider's backup and recovery procedure against test objects. Keep a recovery point that matches the application's database backup.
+6. Verify the provider's backup and recovery procedure against test objects. Keep a recovery point that matches the application's database backup. The wrapper excludes external objects.
 
-Precreating the bucket lets you scope the credential to that bucket. An account-wide storage administrator key gives the app more access than it needs.
+The [storage client](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/storage/client.go#L136-L231) also tries to set the bucket rule `abort-incomplete-multipart` at startup. This rule tells the provider to cancel unfinished multipart uploads after one day. A dedicated bucket keeps this rule separate from other applications. If the provider refuses the rule, the server logs a warning and continues. The [hourly cleanup](#check-when-storage-space-returns) still runs.
 
 ## Check an upload refusal
 
 Check the [per-file limit](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets#attachment-size) before changing bucket permissions. The same limit applies in both storage modes. If only large files fail, check [Desktop’s upload path](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads#find-the-attachment-limit). A successful small upload does not exercise the chunked transfer path.
+
+### Why does a file below 1 GiB get HTTP 413?
+
+The [v0.6.0 nginx site](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/nginx/concordvoice.conf#L343-L350) caps each request under `/api/v1/media/upload/` at `40M`. That includes request overhead. A client can send a larger file in smaller requests. Check [chunked upload support](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Messages-and-Uploads#check-the-server-as-an-operator) and any additional proxy limits before changing the server file limit.
 
 ### When a file fits but the transfer stops
 
@@ -54,7 +56,7 @@ In v0.6.0, chunked uploads have separate per-user limits. Check the reason befor
 
 The ten-minute budget is the larger of 4 GiB and four times the configured per-file limit. For example, a 2 GiB limit gives each account an 8 GiB budget. Lowering the file limit below 1 GiB leaves the budget at 4 GiB.
 
-Monitor the database disk and the object store separately. The shared-disk occupancy check warns Self-Hosted operators at 60% and 75%. It does not block writes at those thresholds. A full disk can still interrupt uploads and database writes.
+Monitor the database disk and the object store separately. The control plane checks its own root filesystem and warns at 60% and 75% use. It cannot measure space in your external bucket. It does not block writes at those thresholds. A full disk can still interrupt uploads and database writes.
 
 [Upload limits and responses](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/media/upload_session.go) · [Disk warnings](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/media/disk_watermark.go)
 
@@ -62,7 +64,7 @@ Monitor the database disk and the object store separately. The shared-disk occup
 
 First check whether the symptom affects a previous upload or a new one. A new upload can succeed even when the provider restored a bucket from the wrong date. Check that the expected database record and the object both exist on the selected backend.
 
-If a provider reports access denied, check the credentials, endpoint, region, bucket name and operations it allows. If a download succeeds but the client cannot open an encrypted attachment, repeat the test with an authorized recipient. The provider cannot supply a missing conversation key. Restore the paired data sets during a recovery rehearsal. [Backup coverage](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery)
+If a provider reports access denied, check the credentials, endpoint, region, bucket name and operations it allows. If a download succeeds but the client cannot open an encrypted attachment, repeat the test with an authorized recipient. The provider cannot supply a missing conversation key. Compare the [Desktop](https://github.com/Concord-Voice/Desktop/wiki/Sending-files-and-GIFs) and [Mobile](https://github.com/Concord-Voice/Mobile/wiki/Messages-and-attachments) file instructions for the affected device. Restore the paired data sets during a recovery rehearsal. [Backup coverage](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery)
 
 ## Check when storage space returns
 
@@ -71,7 +73,7 @@ After a purge, check the conversation first. Then verify removal of the file on 
 | What remains | Cleanup behavior in v0.6.0 |
 | --- | --- |
 | A file from a purged message | A worker processes queued deletions. A fallback check runs every 15 minutes and skips the first five minutes after deletion. |
-| Parts of an incomplete upload | An hourly worker checks uploads older than the two-hour session limit plus a 30-minute grace period. |
+| Parts of an incomplete upload | An hourly worker checks uploads older than two hours and 30 minutes. |
 | An attachment or feedback screenshot without a database record | A daily scan considers eligible objects at least 24 hours old. It excludes fixed image keys that other records can still reference. |
 
 These intervals describe when workers check for files. A retry can delay deletion. Check for failed operations, old object versions and external backups before reporting completion. Never remove objects solely because of their age.

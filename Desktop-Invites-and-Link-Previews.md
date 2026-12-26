@@ -2,6 +2,8 @@ An invite gives someone access to a community on your instance. Give them the in
 
 These steps cover Desktop v0.6.3 with Self-Hosted v0.6.0. For missing permissions, see [Community permissions and moderation](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation).
 
+Trying to add a friend? [Friend codes](https://github.com/Concord-Voice/Desktop/wiki/Friends-groups-and-invites#share-a-friend-code) and community invites do different jobs. For an invite, use Desktop. The [Mobile server list](https://github.com/Concord-Voice/Mobile/wiki/Home#where-are-my-servers-and-alerts) shows your existing communities.
+
 ## Invite one person
 
 You need **Create Invite**. The two ways to create a code have different defaults.
@@ -78,6 +80,8 @@ Members can select **Add Server → Explore Airspace**. If a filtered batch is e
 [Listing checks](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/directory/validate.go) · [Directory moderation](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/directory/admin.go) · [Channel rules](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/channels/nsfw_ratio.go) · [Account controls](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/desktop/src/renderer/components/Settings/NsfwContentGate.tsx)
 
 ## Decide which links show previews
+
+For individual choices, see [Desktop link previews](https://github.com/Concord-Voice/Desktop/wiki/Link-previews). For a community, check the server rule first.
 
 **For a community**, open **Server Settings → General → Content Safety** with **Manage Server**. Set **Allow Embedded Content**, then select **Save Changes**. The server applies this setting when it receives each message. Test a new message with a public HTTPS link. Changing the setting cannot restore previews on older suppressed messages.
 

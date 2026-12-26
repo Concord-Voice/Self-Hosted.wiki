@@ -2,6 +2,8 @@ Use the address your operator gives you. A self-hosted instance has its own acco
 
 These steps use Desktop v0.6.3 and Self-Hosted v0.6.0. See [features that need a newer server](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In#features-that-need-a-newer-server) for passkeys and backup email addresses.
 
+For a phone, follow [Mobile sign-in](https://github.com/Concord-Voice/Mobile/wiki/Sign-in-and-saved-sessions). If the server requires separate consent to its terms and privacy policy, [check Mobile compatibility](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features#desktop-works-but-mobile-cannot-connect) first.
+
 ## Connect to the right instance
 
 1. On **Choose how you connect**, select **Connect to Self-Hosted Server**.
@@ -11,7 +13,7 @@ These steps use Desktop v0.6.3 and Self-Hosted v0.6.0. See [features that need a
 5. If Desktop asks for trust, check the hostname and resolved address. If either looks wrong, select **Cancel** and ask the operator.
 6. For the expected server, select **Trust This Server**. Desktop remembers the choice on this device.
 
-If you use more than one instance, check the selected connection before you sign in or accept an invite. Desktop keeps sessions separate by server address. [Desktop connections](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/docs/self-hosted-client.md#connection-model)
+If you use more than one instance, check the selected connection before you sign in or accept an invite. Desktop keeps sessions separate by server address. [Desktop connection guide](https://github.com/Concord-Voice/Desktop/wiki/Connecting-to-a-Self-Hosted-Server) · [Desktop connections](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/docs/self-hosted-client.md#connection-model)
 
 At **Welcome Back**, enter your email and password and select **Sign In**. Complete any verification prompt. If you already have this connection open, you can start here. Google and Apple sign-in are unavailable on self-hosted instances.
 

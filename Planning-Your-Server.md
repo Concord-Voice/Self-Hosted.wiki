@@ -1,10 +1,11 @@
-Before you install [Self-Hosted v0.6.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.6.0), check that your provider or router can forward the required UDP ranges. A working HTTPS site alone tells you little about call quality or relay access.
+Check the UDP ranges below before you install [Self-Hosted v0.6.0](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.6.0). Can your provider and router forward them? A working HTTPS site alone tells you little about call quality or relay access.
 
 ## Host
 
 * Start with a fresh Debian 12 or Ubuntu 24.04 machine. For an existing installation, use the [update guide](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release).
 * Install Docker Engine 29.8.2 or later and the Docker Compose plugin 2.33.1 or later. Give the deployment user access to Docker.
-* Prepare host nginx, Python 3 and logrotate. Allow at least two CPUs, about 2 GiB of memory and about 10 GiB of free storage. Leave extra space for builds, database growth, attachments and backups.
+* Prepare nginx, Python 3, logrotate, OpenSSL and `ss` on the host. The [UDP check](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/install-selfhost.sh#L89-L98) requires `ss`. For the `letsencrypt` mode, install Certbot too.
+* Allow at least two CPUs, about 2 GiB of memory and about 10 GiB of free storage. Leave extra space for builds, database growth, attachments and backups.
 
 From the verified installation root, run this read-only check as the deployment user.
 
@@ -25,15 +26,15 @@ Use a lowercase base domain such as `example.com` in the installer. For a direct
 | `media.example.com` | Call signaling over HTTPS and Socket.IO |
 | `turn.example.com` | STUN and TURN, including the TLS listener |
 
-Set `PUBLIC_IP` to the IPv4 address callers can reach. The media server and coturn both advertise it. A private address can work for a LAN rehearsal. Internet callers need a routable address and the corresponding firewall and NAT rules. The basic installation does not support IPv6-only TURN.
+Set `PUBLIC_IP` to the IPv4 address callers can reach. The media server and coturn both advertise it. A private address can work for a LAN rehearsal. Each test device must resolve the service names on that network. Internet callers need a routable address and the corresponding firewall and NAT rules. The basic installation does not support IPv6-only TURN.
 
 ## Firewall
 
-Plan restricted management access separately. Check these application ports at the provider firewall, router and host.
+Keep a separate management connection available. Check these application ports at the provider firewall, router and host.
 
 | Port | Protocol | Purpose |
 | --- | --- | --- |
-| 80 | TCP | nginx redirects and Let's Encrypt challenges |
+| 80 | TCP | nginx redirects and ACME challenges |
 | 443 | TCP | HTTPS, WebSocket and call signaling |
 | 3478 | UDP and TCP | STUN and TURN requests |
 | 5349 | TCP | TURN over TLS |
@@ -55,6 +56,8 @@ Check the result again. Reservation keeps the host from assigning those ports to
 * Choose [bundled storage or your own S3 bucket](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage) before installation.
 * Select a [certificate mode](https://github.com/Concord-Voice/Self-Hosted/wiki/TLS-Certificates) that your members' devices can trust. Plan for TLS 1.3 on HTTPS and TURN over TLS.
 * Prepare SMTP and the other [installation settings](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets).
+
+Give members the HTTPS API address, such as `https://api.example.com`. Leave off `/api/v1`. See [Desktop connections](https://github.com/Concord-Voice/Desktop/wiki/Connecting-to-a-Self-Hosted-Server) and [Mobile sign-in](https://github.com/Concord-Voice/Mobile/wiki/Sign-in-and-saved-sessions) for the two screens.
 
 ## Choose the proxy mode
 

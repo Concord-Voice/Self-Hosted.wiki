@@ -19,8 +19,8 @@ Starting the [authority containers](https://github.com/Concord-Voice/Self-Hosted
 
 1. Start the [installed stack](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server). The wrapper needs the running application database to count accounts.
 2. Confirm the host has Docker, OpenSSL, Python 3, `od` and `cmp`.
-3. Check that the default subnet `172.30.53.0/29` is free. The authority uses `172.30.53.2`. For a conflict, set `AUTHORITY_SUBNET` and `AUTHORITY_IP` together before setup.
-4. Prepare a protected export directory outside the installation. Use a directory you control, without symlinks or previous recovery files.
+3. Check that the default subnet `172.30.53.0/29` is free. The authority uses `172.30.53.2`. If the subnet overlaps another Docker network, set `AUTHORITY_SUBNET` and `AUTHORITY_IP` together in the [installation configuration](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets).
+4. Prepare an empty, root-owned export directory outside the installation. Use a path without symlinks. Choose root-owned parent directories. Keep the directory and its parents free of group or public write access.
 5. From the installation root, run **one** command. Replace `DIR` with the export directory.
 
 For a fresh installation with zero accounts, run
@@ -78,7 +78,7 @@ sudo ./infrastructure/deploy/concord-selfhost authority renew
 
 Use `--rotate-tls` only to replace the authority’s own TLS key during renewal. Wait until every client has the new delegation before renewing again. The next renewal removes the previous TLS key.
 
-If the wrapper says the new keys are in place but the service did not stay up, keep the new files. Fix the reported startup problem and recreate the service. Restoring the old files can conflict with the serial already in the database.
+If the service stops after the wrapper installs the new keys, keep the new files. Fix the reported startup problem and recreate the service. Restoring the old files can conflict with the serial already in the database.
 
 [Health output](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-machine-output.md) · [Renewal instructions](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/concord-selfhost#L298-L307)
 
@@ -97,12 +97,14 @@ A revision 1 realm that already replaced its root keys cannot convert. Stop and 
 
 ## Replace root keys
 
-A succession replaces all four root keys. It requires both current offline recovery keys. Follow the [key succession runbook](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/self-hosting/authority-key-succession.md), including the dry run. Install the new trust only after it contains the first delegation of the new generation. Verify every distributed copy before retiring the previous generation’s keys.
+A succession replaces all four root keys. It requires both current offline recovery keys. Follow the [key succession runbook](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/self-hosting/authority-key-succession.md), including the dry run. Wait until the trust file contains the new generation’s first delegation before you install it. Verify every distributed copy before retiring the previous generation’s keys.
 
 ## Changes after v0.6.0
 
-In [later server source](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docs/architecture.md#privacy-and-trust), the first startup that creates the server identity requires the authority settings if accounts already have authority bindings. Restore the four settings before restarting.
+In [later server source](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docs/architecture.md#privacy-and-trust), the first startup after upgrade creates a permanent server identity. If any account already has an authority binding, this step requires the authority settings. Restore all four settings before restarting.
 
-With the client configured, a new account can enroll its key after sign-in. If renewal interrupts enrollment, allow about five minutes after connectivity returns. If `authority_head_rollback` or `authority_head_refused` appears, check for an older authority database restore and review the [enrollment checks](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docs/self-hosting/authority-key-succession.md#what-a-renewal-does-to-a-pending-key-enrollment).
+Accounts created while the authority client is on can enroll their keys after sign-in. The device must prove that it holds the private key. After enrollment, the server refuses ordinary key replacement. Check [account recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-and-Device-Recovery) before considering a reset.
+
+If renewal interrupts enrollment, allow about five minutes after connectivity returns. If `authority_head_rollback` or `authority_head_refused` appears, check for an older authority database restore and review the [enrollment checks](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docs/self-hosting/authority-key-succession.md#what-a-renewal-does-to-a-pending-key-enrollment).
 
 The same source adds `POST /api/v1/authority/relay` for signed cancellations from a device that may have signed out. With the authority client off, the route returns HTTP 404. This revision cannot yet create a pending root key change. A response from the route alone cannot confirm a cancellation. [Server changes](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/CHANGELOG.md)

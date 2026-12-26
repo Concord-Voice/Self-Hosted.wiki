@@ -2,13 +2,13 @@ The [Self-Hosted v0.6.0 installer](https://github.com/Concord-Voice/Self-Hosted/
 
 | Mode | Use it when | Renewal |
 | --- | --- | --- |
-| `letsencrypt` | You control a public domain and can serve the ACME challenge. | Certbot schedules renewal. Verify the deploy hook. |
+| `letsencrypt` | You control a public domain and can serve the ACME challenge. | Check the Certbot renewal schedule and deploy hook. |
 | `import` | You have a certificate and matching private key. | Import a new pair before expiry. |
 | `local` | You need a self-signed certificate for a trusted lab. | Run the helper again before expiry. |
 
 ## Let's Encrypt
 
-Point the base domain and its `api`, `media` and `turn` names at the host. Make sure nginx can serve the challenge from `/var/www/html` on TCP 80 for each name. Replace the example domain and contact address.
+Install Certbot on the host. Point the base domain and its `api`, `media` and `turn` names at the host. Make sure nginx can serve the challenge from `/var/www/html` on TCP 80 for each name. Replace the example domain and contact address.
 
 ```bash
 sudo infrastructure/deploy/provision-cert.sh letsencrypt \
@@ -33,6 +33,8 @@ sudo infrastructure/deploy/provision-cert.sh local --host homelab.lan --ip 10.0.
 ```
 
 Use this mode only for a trusted lab. Desktop checks certificates through Chromium. **Trust This Server** approves the connection address. It cannot override an unknown issuer, an expired certificate or a hostname mismatch.
+
+A local certificate can pass the server health check and still fail on every computer in the room. Desktop needs the operating system to trust the certificate or its issuer. Verify the certificate with the operator before you change client trust. Check [Mobile connectivity](https://github.com/Concord-Voice/Mobile/wiki/Connection-and-sign-in-errors) on the phone separately.
 
 For a private CA, check trust on each client. Test the [Desktop connection](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In#connect-to-the-right-instance) before you invite members. [Desktop TLS modes](https://github.com/Concord-Voice/Desktop/blob/v0.6.3/docs/self-hosted-client.md#tls-modes)
 
@@ -76,8 +78,8 @@ The result describes one connection to coturn. Other clients and nginx can negot
 
 ### An archive changes the coturn image
 
-Follow the [archive maintenance procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#prepare-the-maintenance-window) if you use Certbot and the accepted coturn image changes. Pause the actual renewal scheduler, wait for any renewal to finish and retain the existing executable hook. Stop if a lock or verification fails.
+If you use Certbot and the coturn image changes, [prepare the renewal hook](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#prepare-the-maintenance-window). Pause the actual renewal scheduler, wait for any renewal to finish and retain the existing executable hook. Stop if a lock or verification fails.
 
-With the target coturn running, the [switch procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#switch-the-install) uses `provision-cert.sh renewal-hook` to replace the hook and deliver the existing certificate. It uses the existing Certbot directory without contacting the certificate authority. Restore the previous scheduler state only after you verify the updated installation or recover the previous release.
+Wait for the new coturn container to start. Follow the [switch procedure](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md#switch-the-install). The `provision-cert.sh renewal-hook` command replaces the hook and delivers the existing certificate. It uses the existing Certbot directory without contacting the certificate authority. Restore the previous scheduler state only after you verify the updated installation or recover the previous release.
 
 [Certificate runbook](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/self-hosted-tls.md) · [TLS checks](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/selfhost-tls.py) · [Update and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release)

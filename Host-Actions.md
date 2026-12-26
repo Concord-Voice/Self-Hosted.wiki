@@ -2,7 +2,7 @@ The **Server** page in the Admin Console answers three different questions. Did 
 
 ## Connect the Host Agent
 
-The Host Agent is optional. On Self-Hosted v0.6.0 it runs as root under systemd. The control plane contacts it through a local Unix socket. To run the stack without it, use the [host commands](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server).
+The Host Agent is optional. On Self-Hosted v0.6.0 it runs as root under systemd. The control plane contacts it through a local Unix socket. The [v0.6.0 download](https://github.com/Concord-Voice/Self-Hosted/releases/tag/v0.6.0) includes the server archive. It does not include the `.deb` package described in the installation guide. To run the stack without the agent, use the [host commands](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server).
 
 1. Check the [installation instructions](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-host-agent.md#install) for your build. A server archive alone does not install the agent. A checkout installation requires a root-owned wrapper and trusted parent directories. The authorizer setup does not support rootless Docker or user namespace remapping.
 2. Confirm that the `concord-agent` group exists on the host. Enable the [Admin Console](https://github.com/Concord-Voice/Self-Hosted/wiki/Admin-Console#prepare-the-admin-host) with its own settings.
@@ -40,7 +40,7 @@ The service list includes `control-plane`, `media-plane`, `postgres`, `redis`, `
 
 ## Before you restart or update
 
-If one person reports a problem, check the [Desktop symptoms](https://github.com/Concord-Voice/Self-Hosted/wiki/Troubleshooting#when-only-desktop-fails) first. A host restart interrupts other people’s calls. The **Update** action changes the server. Members [update Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) on their own computers.
+If one person reports a problem, check the [Desktop symptoms](https://github.com/Concord-Voice/Self-Hosted/wiki/Troubleshooting#when-only-desktop-fails) first. A host restart interrupts other people’s calls. The **Update** action requests a server change. See the [v0.6.0 limits](#update-and-restore-limits-in-v060) below. Members [update Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) on their own computers.
 
 Before a planned change, record the server release and check [client compatibility](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features). After the job succeeds, [verify messages, files and calls](https://github.com/Concord-Voice/Self-Hosted/wiki/First-Server-Rehearsal#verify-the-first-users) with two test accounts.
 
@@ -54,14 +54,22 @@ Before enabling writes, the host operator must set up [independent alerts](https
 
 | Control under **Actions** | What the host does |
 | --- | --- |
-| **Start** | Runs the self-host startup path. |
+| **Start** | Runs the self-host startup path. If the control plane stops, you need host access to start it again. |
 | **Stop** | Stops the stack. The browser can lose its connection before it receives the result. |
 | **Restart** | Stops the stack and runs startup. Plan for a service interruption. |
 | **Back up now** | Creates a backup in the installation's backups directory. Keep a separate copy of any external object bucket. |
-| **Update to release tag** and **Update** | Requests the signed-tag update path. The agent checks the running version and refuses a downgrade. For an extracted archive, use the [archive update procedure](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release) instead. |
-| **Restore from backup** and **Restore** | Selects a backup from the host's list by time and size. Restore replaces backed-up state and invalidates sessions. Read the recovery guide before choosing a backup. |
+| **Update to release tag** and **Update** | Requests a signed tag. The agent refuses downgrades. The v0.6.0 wrapper has no trusted release signer. |
+| **Restore from backup** and **Restore** | Selects a backup by time and size. The v0.6.0 wrapper refuses a restore from a root-owned deployment directory. |
 
 The host admits one write at a time. Backup and update share a limit of one admission per hour. A failed backup still uses that admission. On a TrueNAS-managed installation, the **Actions** section directs you to the appliance's controls. The console can still read status, health and logs. [Host action implementation](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/client/admin/src/ServerActions.tsx) · [Backups and recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery) · [Archive updates](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-archive-update.md)
+
+## Update and restore limits in v0.6.0
+
+**Update** requires a Git checkout and a signed tag. The [release signer list](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/release-signers) has no keys. The wrapper refuses every tag. For a basic archive installation, use the [archive procedure](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release#rehearse-an-archive-update). Check the [separate agent upgrade instructions](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-host-agent.md#upgrading-an-existing-install) if you use the agent.
+
+**Restore** can list a backup that the wrapper cannot restore. The [agent runs as root](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/runbooks/selfhost-host-agent.md#from-a-checkout). Its [ownership check](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/hostagent/runner.go#L51-L99) requires root to own the wrapper and its parent directories. The [restore command](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/infrastructure/deploy/selfhost-backup.sh#L22-L40) requires a named, non-root owner for `infrastructure/deploy`. On the standard agent installation, this check stops the job before it replaces data.
+
+Keep the agent's ownership checks intact. [Rehearse recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery#test-the-recovery-point) on a separate host with the same release and installation type. A completed restore replaces data and ends existing sessions.
 
 ## Follow the result
 
@@ -72,9 +80,9 @@ After the key check, the agent returns a job ID. The console follows that job an
 | What happened | What to check next |
 | --- | --- |
 | The key prompt succeeded but the response disappeared | Reconnect and check the jobs list. The agent can finish a job after the browser disconnects. |
-| A second action reports that another write is running | Wait for its terminal state. An operator should also avoid running the wrapper by hand during that job. |
+| The host reports another write in progress | Wait for its terminal state. An operator should also avoid running the wrapper by hand during that job. |
 | A key works for sign-in but the agent rejects the proof | Ask the host operator to check the imported keys. Adding a key in the browser alone does not update that list. |
-| Reads work but actions say alerts are missing | The host operator must configure the agent's out-of-band alert destination. Browser display thresholds have a different purpose. |
+| Reads work but actions report missing alerts | The host operator must configure the agent's out-of-band alert destination. Browser display thresholds have a different purpose. |
 | Restart reports `security_log_boundary_missing` | The agent refused before stopping the stack. Check the [security-event logging setup](https://github.com/Concord-Voice/Self-Hosted/wiki/Running-the-Server#first-start-on-a-disposable-test-host). |
 | A restore reports `untrusted_backups` or `unknown_archive` | The agent requires a root-owned, private `backups/` directory. Select a regular archive file directly inside it. A backup in a deployment user’s private directory can be valid for the CLI but unavailable here. |
 | The server replies `audit_unavailable` | The control plane could not record the action request. Restore audit logging before retrying. |

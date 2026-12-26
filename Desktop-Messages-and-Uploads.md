@@ -12,6 +12,8 @@ If a message works but a file fails, try a small file in the same conversation. 
 
 If a member cannot read new messages, check current membership and each participant’s Desktop version. Ask anyone on a version before 0.4.4 to [update Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates). Test a new message before you investigate older [encrypted history](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-and-Device-Recovery).
 
+On a phone, use [Mobile group controls](https://github.com/Concord-Voice/Mobile/wiki/Friends-and-direct-messages#start-a-group-dm). The December 26 Mobile build lets you select up to nine other people.
+
 ## Find the attachment limit
 
 On a server with a custom limit, Desktop shows the limit and the default in a notice. After you dismiss it, open **Settings → Account → Subscription** to check it again. A different server or a changed limit can bring the notice back.
@@ -25,6 +27,8 @@ On a server with a custom limit, Desktop shows the limit and the default in a no
 | The upload succeeds but the recipient cannot open it | Compare a fresh upload with an older file. Check [object storage](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage#find-a-missing-object) and the recipient’s conversation keys separately. |
 
 If the transfer stops even though the file fits, check [upload budgets and retries](https://github.com/Concord-Voice/Self-Hosted/wiki/Storage#check-an-upload-refusal). If even a short text message fails with `message_storage_capacity`, check the [message ID limit](https://github.com/Concord-Voice/Self-Hosted/wiki/Message-Capacity) before removing any files.
+
+**The file arrives but the phone will not open it.** Check the [Mobile preview and download limits](https://github.com/Concord-Voice/Mobile/wiki/Messages-and-attachments). Raising the server limit cannot change what the phone can open. For the sender, see [Desktop upload checks](https://github.com/Concord-Voice/Desktop/wiki/Sending-files-and-GIFs#check-the-file-limit).
 
 ### Check the server as an operator
 

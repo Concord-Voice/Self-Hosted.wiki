@@ -18,7 +18,16 @@ The v0.6.0 test verified a fresh installation and the upgrade from v0.5.0 on a d
 3. [Rehearse the first install](https://github.com/Concord-Voice/Self-Hosted/wiki/First-Server-Rehearsal). Check the host, connect two test clients and verify mail, messages and calls.
 4. [Check voice and TURN](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks) from another network. Confirm the route and audio in both directions.
 
-## Connect with Desktop
+## Connect with Desktop or Mobile
+
+Give each member your HTTPS API address, such as `https://api.example.org`. A community invite leaves that address out. If you want to join someone else’s community, ask for both.
+
+* [Install Desktop](https://github.com/Concord-Voice/Desktop/wiki/Installing) and [connect to your service](https://github.com/Concord-Voice/Desktop/wiki/Connecting-to-a-Self-Hosted-Server).
+* [Check the Mobile build](https://github.com/Concord-Voice/Mobile/wiki/Home) and [sign in on a phone](https://github.com/Concord-Voice/Mobile/wiki/Sign-in-and-saved-sessions). For setup or sign-in problems, [compare the client and server](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features#desktop-works-but-mobile-cannot-connect).
+
+If Mobile offers **Upgrade to Argon2id**, [check the history warning](https://github.com/Concord-Voice/Mobile/wiki/Account-access-and-recovery#before-you-upgrade-a-key-format). On v0.6.0 and source `266475e`, members should keep using their password.
+
+### Desktop tasks
 
 * [Sign in and set up verification](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In) covers the server address, email verification and second factors.
 * [Update Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) explains channels, startup updates and version checks.
@@ -49,8 +58,8 @@ The v0.6.0 test verified a fresh installation and the upgrade from v0.5.0 on a d
 * [Review data retention](https://github.com/Concord-Voice/Self-Hosted/wiki/Data-Retention) covers expiration, account erasure, logs and backup copies.
 * [Protect the host](https://github.com/Concord-Voice/Self-Hosted/wiki/Security-Basics) covers credentials, administrative access and reporting.
 * [Back up and recover](https://github.com/Concord-Voice/Self-Hosted/wiki/Backups-and-Recovery) covers the database, objects, configuration and the first sign-in after restore.
-* [Verify and update a release](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release) explains artifact provenance, the archive switch and recovery of a specific release pair.
+* [Verify and update a release](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release) covers file checks, the archive switch and recovery for specific releases.
 
 For custom clients and proxies, see [Client and API integration](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-and-API-Integration).
 
-For the app itself, see the [Desktop wiki](https://github.com/Concord-Voice/Desktop/wiki) or [Mobile wiki](https://github.com/Concord-Voice/Mobile/wiki).
+[Documentation notices](https://github.com/Concord-Voice/Self-Hosted/wiki/NOTICE)

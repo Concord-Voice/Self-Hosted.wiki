@@ -5,7 +5,7 @@ If someone reports dropped calls, the Admin Console can tell you whether media t
 | Report | Where to start |
 | --- | --- |
 | One person cannot sign in | Check the [instance address and verification options](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In). Admin security keys use separate settings. |
-| One channel or role is affected | Check [community permissions](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation) in Desktop, including the channel overrides. |
+| The problem affects one channel or role | Check [community permissions](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation) in Desktop, including the channel overrides. |
 | One person cannot share sound | Check [the operating system, audio source and viewer controls](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing). |
 | Calls fail across communities | Compare the time of the reports with the media and host views below. Then check [external connectivity](https://github.com/Concord-Voice/Self-Hosted/wiki/Troubleshooting#when-local-health-passes). |
 
@@ -31,7 +31,9 @@ If the browser receives HTTP 403 with `cross_origin_request`, reopen the console
 
 ### Enroll the first administrator
 
-The operator creates the account from a private host terminal. For the standard container name, replace `adminhandle` with the new administrator’s username. Enter the password at the prompt. Keep the terminal output private.
+The operator creates the account from a private host terminal. With the standard container name, replace `adminhandle` below with the new administrator’s username. Use 1 to 64 lowercase ASCII letters, digits, periods, underscores or hyphens. Start and end with a letter or digit. The server [rejects names that look like existing admin names](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/admin/username.go).
+
+Enter the password at the prompt. Keep the terminal output private.
 
 ```sh
 sudo docker exec -it concordvoice-control-plane ./main admin bootstrap --username adminhandle
@@ -51,7 +53,7 @@ Complete enrollment within one hour. The invitation format depends on the server
 5. Select **Continue to Admin Portal**. On **Admin sign in**, use the administrator username, password and security key.
 6. After sign-in, [enroll a backup key](#enroll-a-backup-key).
 
-The server consumes the invitation when enrollment begins. If you lose the pending form or the invitation expires, ask the operator to [reset enrollment](#recover-an-administrator-account). Do not reuse the old URL with a newer form.
+The server consumes the invitation when enrollment starts. If you lose the pending form or the invitation expires, ask the operator to [reset enrollment](#recover-an-administrator-account). Do not reuse the old URL with a newer form.
 
 [Bootstrap command](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/admin/adminctl.go) · [Released enrollment page](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/client/admin/src/EnrollScreen.tsx) · [New enrollment page](https://github.com/Concord-Voice/Self-Hosted/blob/f6f160277d607c0949ac4d72d86e24e0e0791b7a/client/admin/src/EnrollScreen.tsx) · [Invitation handling](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/admin/handlers.go)
 
@@ -59,14 +61,15 @@ The server consumes the invitation when enrollment begins. If you lose the pendi
 
 The console checks `/admin/api/v1/health` after sign-in. A 401 returns you to sign-in. A 503 can indicate an unavailable metrics reader. Check the following before you reset a password.
 
-1. If the security key check itself fails with service unavailable, check the Host Agent and [first key import](https://github.com/Concord-Voice/Self-Hosted/wiki/Host-Actions#connect-the-host-agent).
+1. If the key check returns “service unavailable,” check the Host Agent and [first key import](https://github.com/Concord-Voice/Self-Hosted/wiki/Host-Actions#connect-the-host-agent).
 2. If the portal health check fails, check `OPS_METRICS_ENABLED`. It defaults to false. The reader requires both the console and metrics.
-3. Confirm the assigned `OPS_METRICS_NODE_ID`, the protected `OPS_METRICS_SHARED_SECRET` and the `local` metrics role. Keep the secret out of diagnostics.
-4. After the operator restores the reader, select **Retry**. Confirm that **Host Overview** opens.
+3. Confirm `OPS_METRICS_ROLE=local`. The assigned [node ID](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/opsmetrics/envelope.go#L46-L51) in `OPS_METRICS_NODE_ID` starts with `cvn_` followed by 16 characters from `a-z` and `2-7`.
+4. Check that `OPS_METRICS_SHARED_SECRET` has at least 32 bytes. Keep the secret out of diagnostics.
+5. After the operator restores the reader, select **Retry**. Confirm that **Host Overview** opens.
 
 [Browser session check](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/client/admin/src/App.tsx) · [Metrics configuration](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/pkg/config/opsmetrics.go) · [Health reader](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/opsmetrics/handlers.go)
 
-After sign-in, an **Admins added** notice reports newly added administrators. Check the admin audit log if the count is unexpected. It concerns instance administrators, separate from the people joining your communities. [Sign-in notice](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/client/admin/src/AdminsAddedNotice.tsx)
+After sign-in, an **Admins added** notice reports newly added administrators. If the count surprises you, check the admin audit log. It concerns instance administrators, separate from the people joining your communities. [Sign-in notice](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/client/admin/src/AdminsAddedNotice.tsx)
 
 ## Choose a view
 
@@ -78,7 +81,7 @@ The **Operations** rail opens on **Host Overview**. Pick the question first.
 | How many people are active? | **Users & Activity** shows registered accounts, pending registrations, active users, connections and throughput. The active-user window changes the period behind the count. |
 | Did traffic or errors change? | **Counters** shows control-plane and media measurements. Derived rates need consecutive samples. An unavailable rate after a restart does not mean zero traffic. |
 | Did this start yesterday? | In **Time Series**, select a metric. Choose the 24-hour or seven-day window to see the trend. |
-| Which service changed state while I was watching? | **Health & Changes** shows current service health. **Observed since this tab opened** lists changes this tab saw. Reloading the page starts a new observation window. |
+| Which service changed state in this tab? | **Health & Changes** shows current service health. **Observed since this tab opened** lists changes this tab saw. Reloading the page starts a new observation window. |
 | Which container exited, and what did it log? | **Server** reads the host through the optional Host Agent. It has its own **Refresh** and **Show logs** controls. [Host actions](https://github.com/Concord-Voice/Self-Hosted/wiki/Host-Actions) |
 
 These views show aggregate metrics. The basic Self-Hosted Compose model keeps the managed metrics collector inactive. A missing sample can mean the metric has no publisher. If you can open the console, **Server** can read container state from the Host Agent. Otherwise, check status on the host. **UTC** and **Local** change how the console displays timestamps. [Workspaces](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/client/admin/src/workspaces.tsx) · [Polling and navigation](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/client/admin/src/Portal.tsx)
@@ -101,6 +104,20 @@ If you use the Host Agent, take one more step. The host operator must export the
 ## Recover an administrator account
 
 A session expires after 30 minutes without a session request or after eight hours in total. If your key still works, sign in again. A member’s [account recovery](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-and-Device-Recovery) cannot recover an administrator login.
+
+### If repeated sign-in attempts fail
+
+A [temporary lock](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/admin/lockout.go) can affect the account or the sign-in address. Stop retrying. Ask the host operator to check the admin audit log for `locked_out`. A lock lasts from one minute to one hour.
+
+If the administrator still has the password and key, wait for the lock to expire. For urgent access, the operator must verify the administrator’s identity first. The operator can then [clear the account lock](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/admin/adminctl.go#L508-L546) from the host. Replace `adminhandle` with the verified username.
+
+```sh
+sudo docker exec concordvoice-control-plane ./main admin unlock -- adminhandle
+```
+
+The command leaves the password and keys intact. Any lock on the sign-in address must expire separately.
+
+### If you lost a key or the invitation expired
 
 **A full reset removes all the administrator’s keys, including the backup**. It invalidates old sessions and enrollment attempts. The password stays the same. Revoking a key in the Host Agent alone does not end an existing portal session.
 

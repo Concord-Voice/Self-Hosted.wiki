@@ -1,6 +1,8 @@
-A bug report goes to the GitHub repository the operator selected for this instance. Ask the operator who can read that repository before you send a report. Desktop’s **Known Issues** link opens the public Concord Voice tracker. It does not identify your instance’s destination.
+A bug report goes to the GitHub repository the operator selected for this instance. Ask the operator who can read that repository before you send a report. Desktop’s [Known Issues](https://github.com/Concord-Voice/Feedback/issues/39) link opens the public Concord Voice tracker. It does not identify your instance’s destination.
 
 **Redact screenshots before you attach them.** Desktop starts the upload when you select a file. Anyone who can reach the screenshot URL can view the image without signing in. This also applies when the GitHub repository is private.
+
+For a suspected security issue, follow the [private reporting instructions](https://github.com/Concord-Voice/.github/blob/main/SECURITY.md). For a routine report, check [what Desktop shares](https://github.com/Concord-Voice/Desktop/wiki/Privacy-and-reporting#send-a-report-from-desktop) first.
 
 ## Send a report from Desktop
 

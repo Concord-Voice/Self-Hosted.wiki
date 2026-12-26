@@ -1,4 +1,4 @@
-Use Desktop to change who can join a channel, speak or manage a community. The [Admin Console](https://github.com/Concord-Voice/Self-Hosted/wiki/Admin-Console) uses a separate account for instance administration.
+Use [Desktop’s community settings](https://github.com/Concord-Voice/Desktop/wiki/Managing-a-community) to change who can join a channel, speak or manage a community. The [Admin Console](https://github.com/Concord-Voice/Self-Hosted/wiki/Admin-Console) uses a separate account for instance administration.
 
 These steps cover Desktop v0.6.3 with Self-Hosted v0.6.0. The sections marked **Source builds** describe later changes.
 
@@ -77,11 +77,12 @@ For a moderator, first identify the action. Session controls and persistent serv
 | Action | Where the server checks the moderator |
 | --- | --- |
 | Session mute or deafen | **Mute Members** or **Deafen Members** in each visible room where the member has a session. |
-| Disconnect or revoke temporary access | **Move Members** in the affected voice channel. |
-| Move someone | **Move Members** in the visible source room and the destination. The moderator also needs **View Voice Channels** and **Join Voice** at the destination. |
-| Persistent server mute or deafen, including removal | The corresponding server permission and rank. A denial in a visible room where the member is connected can block the action. |
+| Disconnect someone | **Move Members** in every visible voice channel where the member has a session. |
+| Revoke temporary access | **Move Members** in the named voice channel. |
+| Move someone | **Move Members** in every visible source room and the destination. The moderator also needs **View Voice Channels** and **Join Voice** at the destination. |
+| Persistent server mute or deafen, including removal | The corresponding server permission and rank. A denial in a visible room where the member has a session can block the action. |
 
-Voice moderators normally reach other members of equal or lower rank. To act on a higher rank, they also need **Mute any rank**, **Deafen any rank** or **Move any rank**. Kicks, bans and timeouts still use stricter rank checks.
+Voice moderators normally reach other members of equal or lower rank. To act on a higher rank, they also need **Mute any rank**, **Deafen any rank** or **Move any rank**. An **any rank** grant can extend the matching action to the owner. Kicks, bans and timeouts still use stricter rank checks.
 
 Only the owner or an Administrator can change the **any rank** options. Turning off the main permission leaves its option inactive. Turning the permission back on can restore that reach. Review roles after migration `000211`. On first upgrade, existing roles with **Move Members** also get **Move any rank**. Channel and category overrides do not receive it automatically.
 

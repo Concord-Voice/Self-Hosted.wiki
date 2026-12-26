@@ -13,6 +13,8 @@ The hub keeps live connections and channel subscriptions in memory. One control-
 
 The client requests a single-use ticket with `POST /api/v1/auth/ws-ticket` and uses it within 30 seconds to open `/api/v1/ws`. Each reconnect needs a fresh ticket. Check [client and API integration](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-and-API-Integration) when sign-in works but live messages stop.
 
+In the [Mobile pre-alpha](https://github.com/Concord-Voice/Mobile/wiki/How-it-works), the conversation list and an open chat use separate connections. You can receive a friend request while a chat says **Disconnected**. Reopen the [affected conversation](https://github.com/Concord-Voice/Mobile/wiki/Connection-and-sign-in-errors) to reconnect.
+
 Self-Hosted v0.6.0 uses separate database roles. A short-lived job applies migrations as the owner. The running control plane uses an application role. Back up the [owner files](https://github.com/Concord-Voice/Self-Hosted/wiki/Configuration-and-Secrets#credentials-the-installer-generates) with your recovery materials.
 
 ### What remains after deletion?
@@ -33,11 +35,17 @@ Clients try the advertised media address. If the network blocks a direct path, t
 
 If two people can chat but a call fails, start with the announced IPv4 address and media ports. Test a relayed call from a separate network. A working API proves little about the path your audio took. [Planning your server](https://github.com/Concord-Voice/Self-Hosted/wiki/Planning-Your-Server)
 
+### Why is someone still in the roster after the call drops?
+
+On Self-Hosted v0.6.0, the media plane closes the broken connection immediately. The control plane [holds the person’s place for up to 60 seconds](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/architecture.md#L127). Returning to the same channel during that time can reclaim the slot. Joining another channel, a moderator’s action or a dismissal can end the wait early.
+
+A name in the roster tells you little about the audio. Check the [call on both devices](https://github.com/Concord-Voice/Desktop/wiki/Calls-and-screen-sharing).
+
 ## What your users see
 
-Clients read `GET /api/v1/server/capabilities` to discover the deployment type, authentication choices and available features. Self-hosted users receive the service's self-hosted entitlement set. That does not configure optional integrations for you. Password sign-in is available. Self-hosted policy disables Google and Apple sign-in. Activity History requires operator configuration and user consent. [Capability contract](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/api/server-capabilities.md)
+Clients read `GET /api/v1/server/capabilities` to discover the deployment type, authentication choices and available features. Self-hosted users receive the service's self-hosted entitlement set. That does not configure optional integrations for you. Password sign-in is available. Self-hosted policy disables Google and Apple sign-in. [Activity History](https://github.com/Concord-Voice/Self-Hosted/wiki/Data-Retention#distinguish-activity-history-from-moderation-records) requires operator configuration and user consent. [Capability contract](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/api/server-capabilities.md)
 
-Server owners manage their communities through the client. An instance administrator can enable a separate Admin Console. Host operations through the optional Host Agent require separate enrollment and authorization. Keep the console and agent setup with the people responsible for the host. [Host Agent guide](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-host-agent.md)
+Server owners [manage their communities](https://github.com/Concord-Voice/Self-Hosted/wiki/Community-Permissions-and-Moderation) through the client. An instance administrator can enable a separate Admin Console. Host operations through the optional Host Agent require separate enrollment and authorization. Keep the console and agent setup with the people responsible for the host. [Host Agent guide](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/runbooks/selfhost-host-agent.md)
 
 For service boundaries and source paths, see the [Self-Hosted architecture](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/architecture.md).
 
@@ -71,7 +79,7 @@ For calls, the server checks the channel and the participant's permission to joi
 
 In the [current password flow](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/docs/architecture.md#privacy-and-trust), the control plane receives the password over TLS. A member still relies on the running service for sign-in and recipient key lookup. The optional [account-key authority](https://github.com/Concord-Voice/Self-Hosted/wiki/Account-Key-Authority) has a separate database and trust settings.
 
-The [credential design](https://github.com/Concord-Voice/Self-Hosted/pull/828) and [new storage fields](https://github.com/Concord-Voice/Self-Hosted/pull/837) on the December 26 branch prepare for a different sign-in protocol. They do not switch the login flow on an installed server.
+The [credential design](https://github.com/Concord-Voice/Self-Hosted/pull/828) and [new storage fields](https://github.com/Concord-Voice/Self-Hosted/pull/837) prepare for a different sign-in protocol. They do not switch the login flow on an installed server.
 
 ## Read the implementation
 
@@ -79,10 +87,10 @@ Start with the part that owns the user action. A community server in the app gro
 
 | Question | First source to open | What to trace |
 | --- | --- | --- |
-| Which API call changes membership or a channel? | [Public OpenAPI description](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/api/openapi.yaml) | Find the method and path, then follow the route in the control plane to its permission check and database operation. |
-| Which operations does the Admin Console display? | [Admin metrics contract](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/api/admin-metrics.openapi.yaml) and [Admin Console](https://github.com/Concord-Voice/Self-Hosted/wiki/Admin-Console) | The metrics specification describes supported reads. Host actions use separate server routes and authorization. |
-| Why does the client offer a feature on one installation? | [Capabilities](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features) | Compare the descriptor, client version and permission for the affected channel. |
-| Who controls subscriptions during a call? | [Media room manager](https://github.com/Concord-Voice/Self-Hosted/blob/main/services/media-plane/src/lib/roomManager.ts) | Follow the room, the publishing participant's producer and the receive-side consumers. The control plane owns the authorization decision. |
-| Where does a client get its message and key types? | [Shared protocol](https://github.com/Concord-Voice/Self-Hosted/tree/main/packages/protocol) and [encryption package](https://github.com/Concord-Voice/Self-Hosted/tree/main/packages/e2ee-client) | These packages live with the service. The desktop and mobile app entry points live in their own repositories. |
+| Which call changes membership? | [Public OpenAPI description](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/api/openapi.yaml) | Find the method and path. Follow the route to its permission check and database operation. |
+| Which metrics appear? | [Admin metrics contract](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/api/admin-metrics.openapi.yaml) and [Admin Console](https://github.com/Concord-Voice/Self-Hosted/wiki/Admin-Console) | Check the contract. Host actions use separate server routes and authorization. |
+| Why is a feature missing? | [Capabilities](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features) | Compare the descriptor, client version and channel permissions. |
+| Who controls subscriptions during a call? | [Media room manager](https://github.com/Concord-Voice/Self-Hosted/blob/main/services/media-plane/src/lib/roomManager.ts) | Follow the room’s producer and consumers. The control plane owns the authorization decision. |
+| Which types do clients share? | [Shared protocol](https://github.com/Concord-Voice/Self-Hosted/tree/main/packages/protocol) and [encryption package](https://github.com/Concord-Voice/Self-Hosted/tree/main/packages/e2ee-client) | Check both packages. Desktop and Mobile have separate repositories. |
 
 For development, use an isolated checkout and disposable data. The development Compose overlay selects the `concordvoice-dev` project and can expose developer tools. The self-host wrapper selects the production and self-host overlays for an operator installation. Keep the model and environment that belong to your task. [Development guide](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/development.md) · [Self-Hosted architecture](https://github.com/Concord-Voice/Self-Hosted/blob/main/docs/architecture.md)

@@ -5,8 +5,8 @@ If a send fails with `message_storage_capacity`, check the database’s message 
 Self-Hosted v0.6.0 reserves a unique ID for each new message. That reservation survives message deletion. It contains the ID alone. The server tracks how many new reservations it can issue, separately from free disk space.
 
 * The HTTP endpoint returns status **507** with `message_storage_capacity`. A WebSocket send reports `message_storage_capacity` in an error event.
-* A single account can reach its limit even with capacity left for the installation.
-* Changes to message expiration can fail if they require a new event. A DM call can finish without a new history entry.
+* A single account can reach its limit even with capacity left for the installation. The error does not identify which limit you hit.
+* System messages count against the account that triggered them. Changes to [message expiration](https://github.com/Concord-Voice/Self-Hosted/wiki/Data-Retention#explain-message-expiration-to-members) can fail if they require a new event. A DM call can finish without a new history entry.
 
 ## Check the active limits
 
@@ -20,7 +20,7 @@ FROM message_id_quota_capacity
 WHERE singleton;
 ```
 
-**If false**, check the remaining installation allowance. The initial total is 5,000,000 new reservations across 64 rows. Your operator may have changed it.
+**If false**, check the remaining installation allowance. The initial total is 5,000,000 new reservations across 64 rows. Your operator may have changed it. The counter excludes old IDs that the migration copied into the reservation table.
 
 ```sql
 SELECT sum(issued) AS issued, sum(max_issued) AS maximum,
@@ -40,7 +40,7 @@ GROUP BY p.pool_id, p.is_public;
 
 A channel message uses a protected pool only if the author and server belong to that same pool. A DM uses the author’s pool. Otherwise, the public pool applies.
 
-**In both modes**, check the account limit. It starts at 250,000. This query counts accounts at the limit without listing their IDs.
+**In both modes**, check the account limit. The initial limit is 250,000 over the life of an active account. It does not reset each day. This query counts accounts at the limit without listing their IDs.
 
 ```sql
 SELECT p.max_per_account,

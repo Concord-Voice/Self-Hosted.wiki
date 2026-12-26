@@ -1,4 +1,4 @@
-Start with the **server address**, **server release** and **Desktop app version**. Two people can use the same Desktop build and see different options on different instances.
+Start with the **server address**, **server release** and **app version**. Two people can use the same Desktop build and see different options on different instances.
 
 ## Check your version pair
 
@@ -22,7 +22,7 @@ curl --fail --silent --show-error https://api.example.org/api/v1/client/config
 curl --fail --silent --show-error https://api.example.org/api/v1/server/capabilities
 ```
 
-In [client configuration](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/clientconfig/handlers.go), check `mediaPlaneUrl` and the advertised `turn.host` and `turn.realm` against the [voice setup](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks). Also check `minVersion` and `featureFlags.gifsEnabled`.
+In [client configuration](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/services/control-plane/internal/clientconfig/handlers.go), compare `mediaPlaneUrl`, `turn.host` and `turn.realm` with the [voice setup](https://github.com/Concord-Voice/Self-Hosted/wiki/Voice-and-TURN-Checks). Also check `minVersion` and `featureFlags.gifsEnabled`.
 
 The capabilities response describes the server type, sign-in methods and available features. Expect `server.instanceType` to read `self-hosted`. If the server reports `dev` for its version, check the actual build identity. That field defaults to `dev` when the operator has not set `SERVER_VERSION`.
 
@@ -60,9 +60,11 @@ The server also supports minimum reader versions for Desktop, iOS and Android. I
 
 1. Record the client platform and version from the affected installation.
 2. Check whether the server returned `CLIENT_VERSION_TOO_OLD` on the authenticated request.
-3. Compare the installed version to the configured floor. `CLIENT_MIN_VERSION` applies to Desktop. iOS and Android have separate settings.
-4. [Update Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) or the affected mobile client. Send a new message. Open it and an attachment on a second device.
-5. If only one account or channel still fails, inspect membership and permissions before changing a deployment-wide setting.
+3. Compare the installed version to the configured floor. Use `CLIENT_MIN_VERSION` for Desktop, `CLIENT_MIN_VERSION_IOS` for iOS and `CLIENT_MIN_VERSION_ANDROID` for Android.
+4. [Update Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Updates) or [check your Mobile build](https://github.com/Concord-Voice/Mobile/wiki/Check-a-mobile-build).
+5. Send a new message and a small attachment from Desktop.
+6. Open both on the affected device.
+7. If only one account or channel still fails, inspect membership and permissions before changing a deployment-wide setting.
 
 A client version declaration expresses compatibility. It does not identify the user or grant a permission. Keep a known-good client available when rehearsing upgrades. [Capability and version contract](https://github.com/Concord-Voice/Self-Hosted/blob/v0.6.0/docs/api/server-capabilities.md) · [Verify and update a release](https://github.com/Concord-Voice/Self-Hosted/wiki/Verify-and-Update-a-Release)
 
@@ -78,8 +80,24 @@ First compare **App Version** and the selected instance. Then check each person�
 
 ## Desktop works but Mobile cannot connect
 
-Test the same HTTPS origin from both devices. Use a hostname and certificate chain that the phone trusts. Check the iOS or Android reader floor, even if the Desktop floor accepts the installed desktop build.
+Check the [Mobile build](https://github.com/Concord-Voice/Mobile/wiki/Home) first. These notes cover [Mobile source at 8f8a7e1](https://github.com/Concord-Voice/Mobile/tree/8f8a7e10c72c06963b0499a642a9f26bf7f0f1bb).
+
+| Where it stops | What to check |
+| --- | --- |
+| **Server** | Enter the API address, such as `https://api.example.org`. Leave out `/api/v1`. Check that the phone trusts the certificate. |
+| **Create account** | Self-Hosted v0.6.0 and newer source have different [registration requirements](https://github.com/Concord-Voice/Mobile/wiki/Sign-in-and-saved-sessions#create-an-account). See the consent check below. |
+| **Two-step check** | Mobile accepts authenticator, email and backup codes when available. For a passkey or a separate phone step, [use Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In). |
+| The first request after sign-in | Compare the platform version with the [minimum for that platform](https://github.com/Concord-Voice/Self-Hosted/wiki/Client-Compatibility-and-Features#handle-a-client-version-refusal). |
+| The list opens but a chat disconnects | Check the connection origin below. Then [reopen the conversation](https://github.com/Concord-Voice/Mobile/wiki/Connection-and-sign-in-errors). |
+
+**Older accounts on Mobile.** If members see **Upgrade to Argon2id**, ask them to keep using their password. On v0.6.0 and source `266475e`, accepting that change can remove their stored copies of channel and DM keys. See the [Mobile history warning](https://github.com/Concord-Voice/Mobile/wiki/Account-access-and-recovery#before-you-upgrade-a-key-format).
+
+### Register from a phone
+
+[Self-Hosted at 266475e](https://github.com/Concord-Voice/Self-Hosted/blob/266475e3196d59e73f2a97813811b9705eeb1e8a/services/control-plane/internal/auth/handlers.go#L626-L638) requires separate acceptance of the Terms of Service and Privacy Policy. The [Mobile form](https://github.com/Concord-Voice/Mobile/blob/8f8a7e10c72c06963b0499a642a9f26bf7f0f1bb/src/core/ConcordApi.ts#L1065-L1083) omits both fields. [Register in Desktop](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Sign-In#create-an-account-on-this-instance) on the same service. Then [sign in on Mobile](https://github.com/Concord-Voice/Mobile/wiki/Sign-in-and-saved-sessions).
+
+### Check the WebSocket connection
 
 The mobile WebSocket uses the fixed application origin `app://concord-mobile`. The production Compose configuration includes that origin in `ALLOWED_ORIGINS`. Preserve it when reviewing custom ingress settings. The origin header is a protocol setting. The user enters the server's HTTPS address in the client.
 
-A successful Desktop sign-in does not verify mobile connectivity or the mobile feature set. Compare the server's declared capabilities with the client build's supported authentication and identity formats. [Mobile socket](https://github.com/Concord-Voice/Mobile/blob/main/src/core/socket.ts) · [Mobile design](https://github.com/Concord-Voice/Mobile/blob/main/docs/architecture.md)
+A phone can receive a [direct message](https://github.com/Concord-Voice/Mobile/wiki/Friends-and-direct-messages) without supporting channel chat or calls. Use [Desktop for the call test](https://github.com/Concord-Voice/Self-Hosted/wiki/Desktop-Voice-and-Screen-Sharing). [Mobile socket](https://github.com/Concord-Voice/Mobile/blob/main/src/core/socket.ts) · [Mobile design](https://github.com/Concord-Voice/Mobile/blob/main/docs/architecture.md)
